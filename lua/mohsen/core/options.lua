@@ -49,37 +49,48 @@ opt.swapfile = false
 local indent_grp = vim.api.nvim_create_augroup("UserIndentByFiletype", { clear = true })
 
 vim.api.nvim_create_autocmd("FileType", {
-  group = indent_grp,
-  pattern = { "go", "gomod", "gowork", "gotmpl" },
-  callback = function()
-    -- Go از tab استفاده می‌کند (gofmt/gofumpt استاندارد)
-    vim.bo.expandtab = false
-    vim.bo.tabstop = 4
-    vim.bo.shiftwidth = 4
-    vim.bo.softtabstop = 4
-  end,
+	group = indent_grp,
+	pattern = { "go", "gomod", "gowork", "gotmpl" },
+	callback = function()
+		-- Go از tab استفاده می‌کند (gofmt/gofumpt استاندارد)
+		vim.bo.expandtab = false
+		vim.bo.tabstop = 4
+		vim.bo.shiftwidth = 4
+		vim.bo.softtabstop = 4
+	end,
 })
 
 vim.api.nvim_create_autocmd("FileType", {
-  group = indent_grp,
-  pattern = { "cs" },
-  callback = function()
-    -- C# استاندارد 4 space (مطابق csharpier)
-    vim.bo.expandtab = true
-    vim.bo.tabstop = 4
-    vim.bo.shiftwidth = 4
-    vim.bo.softtabstop = 4
-  end,
+	group = indent_grp,
+	pattern = { "cs" },
+	callback = function()
+		-- C# استاندارد 4 space (مطابق csharpier)
+		vim.bo.expandtab = true
+		vim.bo.tabstop = 4
+		vim.bo.shiftwidth = 4
+		vim.bo.softtabstop = 4
+	end,
 })
 
 -- Python: استاندارد PEP 8 → 4 space
 vim.api.nvim_create_autocmd("FileType", {
-  group = indent_grp,
-  pattern = { "python" },
-  callback = function()
-    vim.bo.expandtab = true
-    vim.bo.tabstop = 4
-    vim.bo.shiftwidth = 4
-    vim.bo.softtabstop = 4
-  end,
+	group = indent_grp,
+	pattern = { "python" },
+	callback = function()
+		vim.bo.expandtab = true
+		vim.bo.tabstop = 4
+		vim.bo.shiftwidth = 4
+		vim.bo.softtabstop = 4
+	end,
+})
+
+---  claude config
+opt.autoread = true
+opt.updatetime = 500
+vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold", "TermLeave" }, {
+	callback = function()
+		if vim.fn.mode() ~= "c" then
+			vim.cmd("checktime")
+		end
+	end,
 })

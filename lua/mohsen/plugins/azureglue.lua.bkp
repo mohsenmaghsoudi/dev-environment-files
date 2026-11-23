@@ -1,0 +1,8 @@
+local theme = dofile(vim.fn.expand("~/.local/state/omarchy/current/theme/neovim.lua"))
+local spec = theme[1]
+spec.lazy = false
+spec.config = function(_, opts)
+  require("aether").setup(opts)
+  vim.cmd.colorscheme("aether")
+end
+return spec
