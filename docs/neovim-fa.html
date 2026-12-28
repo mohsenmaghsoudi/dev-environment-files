@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>راهنمای توسعهٔ بک‌اند در Neovim</title>
+<style>:root{color-scheme:light;--bg:#f8fafc;--paper:#fff;--fg:#202e45;--quiet:#536781;--link:#155f95;--key:#15557e;--keybg:#edf5fc;--stroke:#dbe4ec;--mint:#007d6c;--wash:#e4f6f1;--nav:#102033;--width:1200px;--top:72px}
+:root.dark{color-scheme:dark;--bg:#101926;--paper:#152235;--fg:#e4ecf7;--quiet:#afc4db;--link:#83c9ff;--key:#a8daff;--keybg:#1b334d;--stroke:#2d415a;--mint:#6de3c3;--wash:#173a3e;--nav:#0b1524}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.82 "Inter","Noto Sans",Arial,sans-serif}
+html[lang=fa] body{font-family:Vazirmatn,"Noto Sans Arabic",Tahoma,sans-serif;font-size:17px;line-height:2.08}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;background:transparent}
+:focus-visible{outline:3px solid #23bba1;outline-offset:3px}
+header{background:var(--nav);color:white;position:sticky;top:0;z-index:3}
+.bar,.wrap{max-width:var(--width);padding-inline:32px;margin:auto}
+.bar,.brand,.controls,.search,.caption,.tools,.lead,.toplink{display:flex;align-items:center;gap:12px}
+.bar{height:var(--top);justify-content:space-between}
+.brand{font-weight:750;font-size:20px;letter-spacing:-.4px;font-family:"Noto Sans",sans-serif}
+.brand small{color:#aac0d5;font:13px monospace;letter-spacing:0;border-left:1px solid #3e526a;padding-left:13px}
+.brand svg{height:34px;width:32px}
+.controls{gap:7px}
+.controls button,.controls a,.copy{border:1px solid #43556a;color:#ecf6ff;border-radius:8px;display:inline-flex;justify-content:center;align-items:center;min-height:37px;gap:7px;font-size:14px;padding:3px 12px;line-height:1.55}
+.controls button:hover,.controls a:hover,.copy:hover{background:#33455b}
+.controls svg,.search svg{width:18px;height:18px;flex-shrink:0}
+.controls .lang{font-family:Vazirmatn,"Noto Sans",sans-serif}
+.wrap{display:grid;grid-template-columns:258px minmax(0,1fr);gap:clamp(28px,5vw,75px);align-items:start}
+aside{position:sticky;top:var(--top);max-height:calc(100vh - var(--top));overflow:auto;padding:43px 4px 26px}
+.search{color:var(--quiet);border:1px solid var(--stroke);border-radius:9px;padding:6px 11px;background:var(--paper);gap:8px}
+.search:focus-within{border-color:var(--mint)}
+.search input{min-width:0;width:100%;border:0;background:transparent;outline:0;font-size:15px;line-height:2.1}
+.search input::placeholder{color:var(--quiet);opacity:1}
+.search button{padding:0 3px}
+#counter{font-size:14px;color:var(--mint)}
+.caption{font-size:13px;text-transform:uppercase;letter-spacing:1.25px;color:var(--quiet);font-weight:bold;margin:27px 8px 11px}
+[dir=rtl] .caption{letter-spacing:0;font-size:15px}
+nav a{display:flex;align-items:baseline;gap:12px;line-height:1.55;padding:11px 9px;border-radius:7px;font-size:14px;font-weight:550;color:var(--quiet)}
+[dir=rtl] nav a{font-size:15px}
+nav span{color:var(--mint);font:13px monospace}
+nav a.active,nav a:hover{color:var(--mint);background:var(--wash)}
+aside footer{font-size:13px;color:var(--quiet);padding:19px 8px;margin-top:22px;border-top:1px solid var(--stroke)}
+main{min-width:0;max-width:800px;padding-block:44px 62px}
+.hero{padding-bottom:28px}
+.lead{font:600 13px/1.5 monospace;color:var(--mint);letter-spacing:1px}
+.lead:before{content:"";height:2px;width:30px;background:var(--mint)}
+[dir=rtl] .lead{font:600 15px/1.9 Vazirmatn,Tahoma,sans-serif;letter-spacing:0}
+h1,h2{line-height:1.28;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,3.8vw,52px);letter-spacing:-2px;margin:17px 0}
+[dir=rtl] h1,[dir=rtl] h2{line-height:1.6;letter-spacing:0}
+[dir=rtl] h1{font-size:clamp(29px,3.5vw,44px)}
+.hero p{font-size:1.07em;margin:0;color:var(--quiet)}
+section{border-top:1px solid var(--stroke);padding-block:31px 27px;scroll-margin-top:calc(var(--top) + 9px)}
+h2{font-size:clamp(22px,2.4vw,27px);letter-spacing:-.6px;display:flex;gap:15px;align-items:baseline;margin-bottom:19px}
+h2 span{font:600 17px/1.6 monospace;color:var(--mint)}
+h2 a:hover{color:var(--link)}
+ol,ul{padding-inline-start:24px}
+li{margin-block:12px;padding-inline-start:6px}
+li::marker{font-weight:bold;color:var(--mint)}
+p,ul,ol{margin-block:14px}
+kbd,code,pre{font-family:"JetBrainsMono Nerd Font","DejaVu Sans Mono",monospace;direction:ltr;unicode-bidi:isolate}
+kbd,code{font-size:.84em;border-radius:5px;padding:2px 6px}
+code{color:var(--link);background:var(--keybg);overflow-wrap:anywhere}
+kbd{white-space:nowrap;display:inline-block;vertical-align:1px;font-weight:600;line-height:1.55;border:1px solid var(--stroke);border-bottom-width:2px;background:var(--paper);color:var(--key)}
+.snippet{border-radius:12px;background:#102033;color:#dcebf7;overflow:hidden;margin-block:21px}
+.tools{justify-content:space-between;color:#9eb5d0;border-bottom:1px solid #33455b;padding:10px 19px;font:14px monospace}
+.copy{font-family:Vazirmatn,Arial,sans-serif;min-height:30px;font-size:13px}
+pre{margin:0;padding:19px;font-size:14px;overflow:auto;line-height:1.85;text-align:left}
+pre strong{color:#73e2c2}
+table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--stroke);border-radius:11px;overflow:hidden;background:var(--paper);margin-block:19px;font-size:.95em}
+td,th{padding:11px 15px;text-align:start}th{background:var(--wash);color:var(--mint)}
+td{border-top:1px solid var(--stroke)}
+td:first-child{width:35%;direction:ltr;unicode-bidi:isolate}
+[dir=rtl] td:first-child{text-align:right}
+.toplink{color:var(--mint);font-weight:bold;font-size:15px}
+mark{background:#ffe5a1;color:#182538;border-radius:3px}
+#none{padding-block:26px}
+[hidden]{display:none!important}
+@media(max-width:850px){
+:root{--top:62px}
+.wrap{display:block}.bar,.wrap{padding-inline:20px}
+aside{position:static;max-height:none;padding:22px 0 0;overflow:visible}
+aside footer,.caption,.brand small{display:none}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px}
+nav a{padding:6px 10px;background:var(--paper);border:1px solid var(--stroke);font-size:13px!important}
+nav span{display:none}
+main{padding-top:27px}
+}
+@media(max-width:530px){
+.bar,.wrap{padding-inline:15px}
+.controls button{padding:8px}.controls button span{display:none}
+.controls a{padding:5px 9px}
+.brand{font-size:17px;gap:7px}.brand svg{width:25px}
+nav a{padding:5px 7px}
+body{font-size:15px}
+html[lang=fa] body{font-size:16px}
+td,th{padding:8px}
+td:first-child{width:38%}
+h2{gap:8px}
+ol,ul{padding-inline-start:18px}
+li{padding-inline-start:1px}
+pre{font-size:12px;padding:15px 10px}
+h1{letter-spacing:-1px}
+}
+@media print{
+@page{margin:16mm}
+body,html[lang=fa] body{font-size:10.5pt;line-height:1.68;color:#111;background:white}
+header,aside,.toplink,.copy,#none{display:none}
+main,.wrap{padding:0;display:block;max-width:none}
+h1,[dir=rtl] h1{font-size:23pt}h2,[dir=rtl] h2{font-size:16pt;break-after:avoid}
+section{padding:15px 0}
+section[hidden],.hero[hidden],p[hidden],.snippet[hidden]{display:block!important}
+li[hidden]{display:list-item!important}tr[hidden]{display:table-row!important}
+th,td,li,p,.snippet,tr{break-inside:avoid}
+mark,pre,.snippet,.tools,kbd,code,table,th,.hero p,.lead,h2 span{background:none;color:#111}
+pre strong{color:#145346}
+}
+</style>
+</head>
+<body id="top">
+<header><div class="bar">
+<a class="brand" dir="ltr" href="#top"><svg aria-hidden="true" viewBox="0 0 32 36"><path fill="#50dcc2" d="M1 8 9 2v32l-8-6z"/><path fill="#71adfc" d="M23 2l8 6v20l-8 6z"/><path fill="#96eddc" d="m9 2 14 20v12L9 14z"/></svg>Neovim<small>v0.12.6</small></a>
+<div class="controls">
+<a class="lang" lang="en" href="neovim-en.html" hreflang="en">English</a>
+<button id="theme" title="تغییر پوسته" aria-label="تغییر پوسته"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 3v18M12 6l-3 3m3 1-6 6m6-2-4 4"/></svg></button>
+<button id="print" aria-label="چاپ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/></svg><span>چاپ</span></button>
+</div></div></header>
+<div class="wrap"><aside>
+<div class="search" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><input id="q" type="text" autocomplete="off" placeholder="جست‌وجو در راهنما" aria-label="جست‌وجو در راهنما"><button id="clear" hidden aria-label="پاک کردن جست‌وجو">×</button></div>
+<div id="counter" role="status"></div>
+<div class="caption">فهرست راهنما</div><nav><a href="#setup"><span>۰۱</span>تنظیمات و جست‌وجو</a>
+<a href="#python"><span>۰۲</span>پایتون و وب</a>
+<a href="#http"><span>۰۳</span>درخواست‌های HTTP</a>
+<a href="#go"><span>۰۴</span>زبان Go</a>
+<a href="#dotnet"><span>۰۵</span>سی‌شارپ و دات‌نت</a>
+<a href="#testing"><span>۰۶</span>تست و پوشش کد</a>
+<a href="#tasks"><span>۰۷</span>کارها و محیط اجرا</a>
+<a href="#database"><span>۰۸</span>پایگاه داده</a>
+<a href="#maintenance"><span>۰۹</span>نگهداری</a>
+</nav>
+<footer>نمایش راهنما در ویرایشگر<br><code dir="ltr">:BackendGuide</code></footer>
+</aside>
+<main><div class="hero"><div class="lead">تنظیمات شخصی محسن</div>
+<h1>راهنمای توسعهٔ بک‌اند در Neovim</h1><p>برای خواندن این راهنما در خود Neovim دستور <code dir="ltr">:BackendGuide</code> را اجرا کن. بهتر است Neovim را از پوشهٔ پروژه یا پوشهٔ راهکار (Solution) باز کنی. در حالت عادی (Normal)، <strong>Space</strong> را بزن و کمی صبر کن تا فهرست میان‌برها را ببینی. بزرگی و کوچکی حروف مهم است. مثلاً برای <kbd dir="ltr">Space PF</kbd> ابتدا کلید فاصله، سپس حرف بزرگ <code dir="ltr">P</code> و بعد حرف بزرگ <code dir="ltr">F</code> را بزن.</p></div>
+<div id="none" hidden>نتیجه‌ای پیدا نشد. یک میان‌بر مثل PF یا نام ابزاری مثل Ruff را جست‌وجو کن.</div>
+<section id="setup"><h2><span>۰۱</span><a href="#setup">فایل‌ها، تنظیمات و جست‌وجو</a></h2>
+<ul><li>در <code dir="ltr">lua/mohsen/core/</code> تنظیمات عمومی، میان‌برها و دستورهای خودکار قرار دارند. با فعال بودن تاریخچهٔ پایدار، پس از بستن و باز کردن فایل هم می‌توانی تغییرات قبلی را برگردانی. این قابلیت برای فایل‌های <code dir="ltr">.env</code> و <code dir="ltr">.env.*</code> غیرفعال است.</li><li>تنظیمات افزونه‌ها در <code dir="ltr">lua/mohsen/plugins/</code> بر اساس کاربرد دسته‌بندی شده‌اند. پوشه‌های <code dir="ltr">editor</code>، <code dir="ltr">ui</code>، <code dir="ltr">git</code>، <code dir="ltr">ai</code>، <code dir="ltr">languages</code>، <code dir="ltr">lsp</code>، <code dir="ltr">debugging</code>، <code dir="ltr">testing</code> و <code dir="ltr">backend</code> در فایل <code dir="ltr">lua/mohsen/lazy.lua</code> ثبت شده‌اند.</li><li>میان‌برهای مخصوص فایل‌های پایتون و سی‌شارپ در <code dir="ltr">after/ftplugin/</code> و تنظیمات سرورهای زبان در <code dir="ltr">after/lsp/</code> قرار دارند. توابع مربوط به انتخاب مفسر، مدیریت پروژه و اجرای کارها را در <code dir="ltr">lua/mohsen/utils/</code> پیدا می‌کنی.</li><li>چهار نسخهٔ پشتیبان قدیمی افزونه‌ها به <code dir="ltr">archive/</code> منتقل شده‌اند. Lazy این پوشه را بارگذاری نمی‌کند. پوستهٔ Tokyo Night، افزونه‌های Telescope، Nvim-tree، nvim-cmp و nvim-dap-ui و امکانات Git و هوش مصنوعی حفظ شده‌اند.</li><li>ابزارهای اشکال‌زدایی هنگام باز کردن فایل‌های پشتیبانی‌شده یا استفاده از میان‌بر اشکال‌زدایی بارگذاری می‌شوند. سایر ابزارهای بک‌اند هم هنگام نیاز آماده می‌شوند. نسخهٔ هشت افزونهٔ جدید در کنار نسخه‌های قبلی در <code dir="ltr">lazy-lock.json</code> ثبت شده است.</li></ul><p>برای پیدا کردن فایل از <kbd dir="ltr">Space ff</kbd>، برای جست‌وجوی متن از <kbd dir="ltr">Space fs</kbd> و برای نمایش ساختار کد با Aerial از <kbd dir="ltr">Space fo</kbd> استفاده کن. با <kbd dir="ltr">gd</kbd> به محل تعریف برو، با <kbd dir="ltr">gR</kbd> محل‌های استفاده را ببین و با <kbd dir="ltr">Space rn</kbd> نام را تغییر بده. میان‌بر <kbd dir="ltr">Space rs</kbd> دستور داخلی <code dir="ltr">:lsp restart</code> را در Neovim 0.12 اجرا می‌کند.</p>
+</section>
+<section id="python"><h2><span>۰۲</span><a href="#python">اجرای پایتون، Flask و FastAPI</a></h2>
+<ol><li>یک فایل پایتون باز کن. با <kbd dir="ltr">Space Pe</kbd> مسیر مفسر فعال را ببین و با <kbd dir="ltr">Space Pv</kbd> محیط مجازی دیگری را انتخاب کن.</li><li>ابتدا مفسری که برای همین پروژه انتخاب کرده‌ای بررسی می‌شود. در مرحلهٔ بعد مسیرهای <code dir="ltr">.venv/bin/python</code> و <code dir="ltr">venv/bin/python</code> و سپس محیط مجازی یا محیط Conda فعال در زمان شروع Neovim بررسی می‌شوند. اگر مفسری پیدا نشود، اجرای عادی با پایتون ۳ انجام می‌شود. Neotest برای Poetry، Pipenv و uv روش تشخیص خودش را هم دارد. Pyright در صورت امکان از مفسر پروژه استفاده می‌کند.</li><li>با <kbd dir="ltr">Space Pr</kbd> فایل فعلی و با <kbd dir="ltr">Space Pi</kbd> محیط تعاملی پایتون را اجرا کن. <kbd dir="ltr">Space Po</kbd> دستورهای import را مرتب می‌کند و <kbd dir="ltr">Space Pf</kbd> اصلاحات Ruff را اعمال می‌کند. Ruff هنگام ذخیره، کد را طبق تنظیمات پروژه از جمله <code dir="ltr">pyproject.toml</code> قالب‌بندی می‌کند.</li><li>برای اجرای Flask از <kbd dir="ltr">Space PF</kbd> و برای اجرای FastAPI با Uvicorn از <kbd dir="ltr">Space PU</kbd> استفاده کن. مسیر برنامه را وارد کن، مثلاً <code dir="ltr">app</code>، <code dir="ltr">app:create_app()</code> یا <code dir="ltr">main:app</code>. این انتخاب برای همین پروژه تا پایان نشست ذخیره می‌شود. سرور توسعه با تغییر کد به‌طور خودکار دوباره بارگذاری می‌شود.</li><li>برای اشکال‌زدایی ابتدا سرور توسعه را متوقف کن. با <kbd dir="ltr">F9</kbd> نقطهٔ توقف بگذار و <kbd dir="ltr">F5</kbd> را بزن. گزینهٔ <strong>Flask</strong> یا <strong>FastAPI (Uvicorn)</strong> را انتخاب کن. در این حالت بارگذاری مجدد خودکار خاموش است تا نقاط توقف در همان فرایند باقی بمانند. این دو پروفایل با کمک dap-python فایل <code dir="ltr">.env</code> پروژه را می‌خوانند.</li><li>رنگ‌بندی Jinja برای فایل‌های <code dir="ltr">.jinja</code>، <code dir="ltr">.jinja2</code>، <code dir="ltr">.j2</code> و فایل‌های HTML داخل پوشهٔ <code dir="ltr">templates/</code> فعال است. این فایل‌های HTML به‌عنوان Jinja شناخته می‌شوند و قانون قالب‌بندی HTML در Prettier روی آن‌ها اجرا نمی‌شود. با <code dir="ltr">:set ft?</code> نوع فایل را بررسی کن. برای HTML معمولی می‌توانی <code dir="ltr">:set ft=html</code> را اجرا کنی.</li></ol><p>بسته‌های فریم‌ورک و ابزارهای تست را در محیط مجازی همان پروژه نصب کن. اجرای FastAPI به Uvicorn نیاز دارد. ویرایشگر وابستگی‌های برنامه را به‌صورت خودکار نصب نمی‌کند.</p>
+</section>
+<section id="http"><h2><span>۰۳</span><a href="#http">آزمایش API با درخواست‌های HTTP</a></h2>
+<p>یک فایل به نام <code dir="ltr">requests.http</code> بساز یا با <kbd dir="ltr">Space Hb</kbd> یک صفحهٔ موقت باز کن. شمارهٔ پورت و مسیر را با توجه به سرور خودت تغییر بده.</p><div class="snippet" dir="ltr"><div class="tools">requests.http<button class="copy">کپی</button></div><pre dir="ltr"><strong>GET</strong> http://127.0.0.1:8000/docs
+
+###
+<strong>GET</strong> http://127.0.0.1:5000/</pre></div><p>نشانگر را داخل درخواست موردنظر بگذار و با <kbd dir="ltr">Space Hs</kbd> آن را بفرست. <kbd dir="ltr">Space Hr</kbd> آخرین درخواست را تکرار می‌کند، <kbd dir="ltr">Space Hq</kbd> پنجرهٔ پاسخ را می‌بندد و <kbd dir="ltr">Space Ha</kbd> همهٔ درخواست‌های فایل را می‌فرستد. قبل از ارسال گروهی، مقصد و درخواست‌هایی را که داده‌ها را تغییر می‌دهند بررسی کن.</p><p>نسخهٔ Kulala روی ۵٫۳٫۴ ثابت شده است تا از curl استفاده کند. گروه میان‌برهای HTTP با حرف <code dir="ltr">H</code> شروع می‌شود تا میان‌بر قبلی <kbd dir="ltr">Space R</kbd> برای جایگزینی متن تا انتهای خط حفظ شود.</p>
+</section>
+<section id="go"><h2><span>۰۴</span><a href="#go">توسعه با Go</a></h2>
+<ul><li>برای تورفتگی کد Go از تب استفاده می‌شود. هنگام ذخیرهٔ فایل‌های کد، goimports و gofumpt اجرا می‌شوند. برای <code dir="ltr">go.mod</code> و <code dir="ltr">go.work</code> افزونهٔ Conform قالب‌بندی را به gopls می‌سپارد. با <kbd dir="ltr">Space mp</kbd> هم می‌توانی فایل را دستی قالب‌بندی کنی.</li><li>ابزار golangci-lint هنگام ذخیره یا با <kbd dir="ltr">Space ll</kbd> اجرا می‌شود. افزونهٔ nvim-lint نسخهٔ نصب‌شده و کدهای خروج را مدیریت می‌کند. gopls هم در حین تایپ خطاها را نشان می‌دهد. بعضی از بررسی‌ها ممکن است هم‌پوشانی داشته باشند.</li><li>برای اجرای برنامه <kbd dir="ltr">Space Gr</kbd>، برای ساخت پروژه <kbd dir="ltr">Space Gb</kbd>، برای تست بسته <kbd dir="ltr">Space Gt</kbd> و برای تست تابع فعلی <kbd dir="ltr">Space GT</kbd> را بزن. <kbd dir="ltr">Space Gc</kbd> پوشش تست را با go.nvim نمایش می‌دهد و <kbd dir="ltr">Space GC</kbd> علامت‌های آن را پاک می‌کند.</li><li>با <kbd dir="ltr">Space Gw</kbd> نزدیک‌ترین فایل <code dir="ltr">go.work</code> را باز کن. <kbd dir="ltr">Space GM</kbd> وابستگی‌های ماژول را دانلود می‌کند و <kbd dir="ltr">Space Gm</kbd> دستور <code dir="ltr">go mod tidy</code> را اجرا می‌کند. بعد از اجرای آن، تغییرات فایل‌های ماژول را بررسی کن.</li><li>میان‌برهای <kbd dir="ltr">Space Gaj</kbd>، <kbd dir="ltr">Space Gad</kbd> و <kbd dir="ltr">Space Gax</kbd> به‌ترتیب برچسب‌های JSON، پایگاه داده و XML را به فیلدهای ساختار اضافه می‌کنند. با <kbd dir="ltr">Space Grt</kbd> برچسب‌ها را حذف کن. <kbd dir="ltr">Space Gh</kbd> نمایش راهنماهای نوع داده را روشن یا خاموش می‌کند.</li></ul>
+</section>
+<section id="dotnet"><h2><span>۰۵</span><a href="#dotnet">ساخت و اشکال‌زدایی پروژه‌های سی‌شارپ و دات‌نت</a></h2>
+<ol><li>یک فایل سی‌شارپ باز کن. ویرایشگر به‌طور پیش‌فرض نزدیک‌ترین پروژه را انتخاب می‌کند. اگر Solution چند پروژه دارد، با <kbd dir="ltr">Space Cp</kbd> پروژهٔ آغازین را انتخاب کن. جست‌وجو از ریشهٔ Solution یا مخزن شروع می‌شود و انتخابت تا پایان نشست حفظ می‌شود.</li><li>برای ساخت پروژه <kbd dir="ltr">Space CB</kbd>، برای اجرا <kbd dir="ltr">Space Cr</kbd> و برای اجرای مجدد هنگام تغییر فایل‌ها <kbd dir="ltr">Space Cw</kbd> را بزن. این کارها از طریق Overseer در پوشهٔ پروژه اجرا می‌شوند.</li><li>با <kbd dir="ltr">Space Cl</kbd> (حرف آخر، <code dir="ltr">l</code> کوچک است) یک پروفایل از نوع <strong>Project</strong> را از فایل <code dir="ltr">Properties/launchSettings.json</code> انتخاب کن. محتوای فایل باید JSON معتبر باشد. پوشهٔ کاری، آرگومان‌های خط فرمان، متغیرهای محیطی و نشانی برنامه به اشکال‌زدا منتقل می‌شوند. پروفایل‌های IIS Express و Docker به ابزار اجرای جداگانه نیاز دارند و در این فهرست نمایش داده نمی‌شوند.</li><li>با <kbd dir="ltr">F5</kbd> می‌توانی برنامهٔ کنسولی یا ASP.NET Core را اجرا کنی یا به یک فرایند در حال اجرا متصل شوی. بعد از ساخت پروژه، فایل‌های DLL قابل اجرا در <code dir="ltr">bin/Debug</code> جست‌وجو می‌شوند. اگر چند خروجی وجود دارد، فایل موردنظر را انتخاب کن.</li><li>با <kbd dir="ltr">Space Cn</kbd> می‌توانی فهرست بسته‌های NuGet را ببینی، بسته‌ای را اضافه کنی یا آن را حذف کنی. افزودن و حذف بسته، پروژه را تغییر می‌دهد. <kbd dir="ltr">Space Ch</kbd> نمایش راهنماهای درون‌خطی را تغییر می‌دهد، <kbd dir="ltr">Space CL</kbd> قابلیت CodeLens را اجرا می‌کند و <kbd dir="ltr">Space Cs</kbd> سرور Roslyn را دوباره راه‌اندازی می‌کند.</li></ol><p>افزونهٔ roslyn.nvim سرور <code dir="ltr">roslyn</code> را اجرا می‌کند. برای جلوگیری از اجرای هم‌زمان دو سرور، فعال‌سازی خودکار <code dir="ltr">roslyn_ls</code> در Mason غیرفعال شده است. CodeLens برای هر بافر جداگانه فعال می‌شود. Mason سرور Roslyn و در لینوکس ابزار netcoredbg را نصب می‌کند. CSharpier همچنان موقع ذخیره، فایل‌های سی‌شارپ را قالب‌بندی می‌کند.</p>
+</section>
+<section id="testing"><h2><span>۰۶</span><a href="#testing">اجرای تست‌ها و بررسی پوشش کد</a></h2>
+<table><thead><tr><th scope="col">میان‌بر</th><th scope="col">کاربرد</th></tr></thead><tbody><tr><td><kbd dir="ltr">Space Tt</kbd> / <kbd dir="ltr">Space TT</kbd></td><td>اجرای نزدیک‌ترین تست / اجرای تست‌های فایل فعلی</td></tr><tr><td><kbd dir="ltr">Space Ta</kbd> / <kbd dir="ltr">Space Tl</kbd></td><td>اجرای تست‌های پوشهٔ کاری / تکرار آخرین اجرا</td></tr><tr><td><kbd dir="ltr">Space Td</kbd> / <kbd dir="ltr">Space TS</kbd></td><td>اشکال‌زدایی نزدیک‌ترین تست / توقف تست‌ها</td></tr><tr><td><kbd dir="ltr">Space Ts</kbd> / <kbd dir="ltr">Space To</kbd></td><td>باز و بسته کردن خلاصهٔ تست‌ها / مشاهدهٔ خروجی</td></tr><tr><td><kbd dir="ltr">Space Pn</kbd></td><td>اجرای دقیق نزدیک‌ترین تست پایتون با Neotest</td></tr><tr><td><kbd dir="ltr">Space Pt</kbd> / <kbd dir="ltr">Space Pa</kbd></td><td>اجرای مستقیم pytest برای فایل فعلی / کل پروژه</td></tr><tr><td><kbd dir="ltr">Space PC</kbd></td><td>اجرای pytest با pytest-cov و ساخت فایل coverage.lcov</td></tr><tr><td><kbd dir="ltr">Space Tc</kbd> / <kbd dir="ltr">Space TC</kbd></td><td>نمایش علامت‌های پوشش کد / مشاهدهٔ خلاصهٔ پوشش</td></tr><tr><td><kbd dir="ltr">Space Tv</kbd></td><td>روشن یا خاموش کردن علامت‌های nvim-coverage</td></tr></tbody></table><p>برای پایتون صبر کن تا اجرای <kbd dir="ltr">Space PC</kbd> تمام شود، سپس به فایل کد برگرد و <kbd dir="ltr">Space Tc</kbd> را بزن. برای Go، دستور <code dir="ltr">go test -coverprofile=coverage.out ./...</code> را در ریشهٔ ماژول اجرا کن تا نمایشگر مشترک پوشش تست بتواند <code dir="ltr">coverage.out</code> را بخواند. میان‌بر <kbd dir="ltr">Space Gc</kbd> از نمایشگر خود go.nvim استفاده می‌کند. اگر برای دات‌نت گزارش LCOV داری، ابتدا <code dir="ltr">:CoverageLoadLcov path/to/report.info</code> و سپس <code dir="ltr">:CoverageShow</code> را اجرا کن.</p><p>با <kbd dir="ltr">F9</kbd> نقطهٔ توقف بگذار یا آن را حذف کن. <kbd dir="ltr">F5</kbd> اجرا را ادامه می‌دهد، <kbd dir="ltr">F10</kbd> بدون ورود به تابع به خط بعد می‌رود، <kbd dir="ltr">F11</kbd> وارد تابع می‌شود و <kbd dir="ltr">Shift-F11</kbd> از تابع خارج می‌شود. با <kbd dir="ltr">Space du</kbd> پنجره‌های اشکال‌زدایی را باز یا بسته کن و با <kbd dir="ltr">Space dq</kbd> اشکال‌زدایی را پایان بده.</p>
+</section>
+<section id="tasks"><h2><span>۰۷</span><a href="#tasks">مدیریت کارها و متغیرهای محیطی</a></h2>
+<ul><li>با <kbd dir="ltr">Space or</kbd> یکی از کارهای شناسایی‌شدهٔ پروژه را اجرا کن. <kbd dir="ltr">Space os</kbd> برای اجرای دستور شل و <kbd dir="ltr">Space ot</kbd> برای نمایش فهرست کارهای Overseer است. روی یک کار، کلید Enter را بزن تا گزینه‌هایی مثل توقف یا راه‌اندازی مجدد سرور را ببینی.</li><li>در فایل پایتون یا سی‌شارپ، با <kbd dir="ltr">Space oe</kbd> خواندن فایل <code dir="ltr">.env</code> پروژه را برای کارهای بعدی بک‌اند در همین نشست فعال یا غیرفعال کن. این تنظیم برای اجرای فریم‌ورک‌ها، بررسی پوشش pytest، دستورهای دات‌نت و منوهای مهاجرت پایگاه داده به کار می‌رود.</li><li>هر متغیر را در یک خط به‌صورت <code dir="ltr">KEY=value</code> بنویس. می‌توانی مقدار را داخل گیومه بگذاری. این ابزار عبارت‌های شل را اجرا نمی‌کند، متغیرها را در مقدارهای دیگر جای‌گذاری نمی‌کند و محیط سراسری Neovim را تغییر نمی‌دهد. کارهای عمومی Overseer، اجرای مستقیم پایتون و اشکال‌زداها محیط خودشان را دارند. هر فریم‌ورک هم می‌تواند فایل‌های محیطی خودش را مستقل بخواند.</li><li>SchemaStore برای فایل‌های JSON و YAML تکمیل خودکار و اعتبارسنجی بر اساس طرح‌واره را فراهم می‌کند. فهرست طرح‌واره‌ها هنگام شروع سرور زبان مربوطه بارگذاری می‌شود.</li></ul>
+</section>
+<section id="database"><h2><span>۰۸</span><a href="#database">اتصال به پایگاه داده و مدیریت مهاجرت‌ها</a></h2>
+<p>با <kbd dir="ltr">Space Bb</kbd> پنل Dadbod را باز یا بسته کن، با <kbd dir="ltr">Space Ba</kbd> اتصال جدید بساز و با <kbd dir="ltr">Space Bf</kbd> بافر SQL فعلی را در پنل پیدا کن. تکمیل خودکار SQL با nvim-cmp انجام می‌شود. Dadbod برای هر پایگاه داده به ابزار خط فرمان همان پایگاه داده نیاز دارد. ابزارهای SQLite و PostgreSQL روی این سیستم نصب شده‌اند. برای MySQL به یک ابزار سازگار نیاز داری. اطلاعات ورود را بیرون از مخزن نگه دار. برای آزمایش محلی و موقت، دستور <code dir="ltr">:DB sqlite: select 7 * 6 as answer</code> را اجرا کن.</p><ul><li>با <kbd dir="ltr">Space PM</kbd> منوی Alembic را در پروژهٔ پایتون باز کن. می‌توانی نسخهٔ فعلی و تاریخچه را ببینی، یک فایل مهاجرت به‌صورت خودکار بسازی یا پایگاه داده را تا آخرین نسخه ارتقا بدهی. Alembic باید در محیط پروژه نصب و تنظیم شده باشد.</li><li>با <kbd dir="ltr">Space CM</kbd> منوی EF Core را در پروژهٔ انتخاب‌شده باز کن. این منو فهرست مهاجرت‌ها، افزودن مهاجرت و به‌روزرسانی پایگاه داده را در اختیارت می‌گذارد. برای استفاده از آن باید دستور <code dir="ltr">dotnet ef</code> در پروژه یا به‌صورت سراسری در دسترس باشد.</li><li>قبل از اعمال تغییرات، فایل‌های مهاجرت تولیدشده و پایگاه دادهٔ مقصد را بررسی کن. منوها قبل از به‌روزرسانی پایگاه داده از تو تأیید می‌گیرند.</li></ul>
+</section>
+<section id="maintenance"><h2><span>۰۹</span><a href="#maintenance">بررسی و نگهداری تنظیمات</a></h2>
+<p>با <code dir="ltr">:checkhealth vim.lsp</code> سرورهای متصل را بررسی کن. با <code dir="ltr">:ConformInfo</code> قالب‌بندها، با <code dir="ltr">:Mason</code> ابزارها و با <code dir="ltr">:Lazy profile</code> زمان بارگذاری افزونه‌ها را ببین. سرورهای Prisma، Svelte، GraphQL، Helm و Ansible از فهرست نصب خودکار حذف شده‌اند. نسخه‌های نصب‌شده روی سیستم حفظ شده‌اند. برای برگرداندن هرکدام به فهرست نصب خودکار، فایل <code dir="ltr">lua/mohsen/plugins/lsp/mason.lua</code> را ویرایش کن.</p><p>برای بازیابی نسخه‌های ثبت‌شدهٔ افزونه‌ها روی سیستم جدید از <code dir="ltr">:Lazy restore</code> استفاده کن. اگر می‌خواهی همهٔ تنظیمات به وضعیت قبلی برگردند، پوشهٔ پشتیبان را همراه فایل <code dir="ltr">lazy-lock.json</code> همان نسخه بازیابی کن و Neovim را دوباره باز کن.</p>
+</section>
+
+<a class="toplink" href="#top">↑ بازگشت به بالای صفحه</a></main>
+</div>
+<script>const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+const fa=document.documentElement.lang==='fa', search=$('#q'), links=all('nav a'), chapters=all('section');
+const fmt=n=>n.toLocaleString(fa?'fa-IR':'en');
+const normal=s=>s.toLowerCase().replaceAll('ي','ی').replaceAll('ك','ک').replaceAll('\u200c',' ');
+function track(){
+ const current=chapters.filter(x=>!x.hidden&&x.getBoundingClientRect().top<=135).pop() || chapters.find(x=>!x.hidden);
+ links.forEach(a=>a.classList.toggle('active',!!current&&a.hash==='#'+current.id));
+}
+let hidden=[];
+function reset(){hidden.forEach(e=>e.hidden=false);hidden=[];all('mark').forEach(m=>{const p=m.parentNode;m.replaceWith(document.createTextNode(m.textContent));p.normalize()})}
+function hide(e){e.hidden=true;hidden.push(e)}
+function matches(text,q){return normal(text).includes(q)}
+function filter(){
+ reset();
+ const q=normal(search.value.trim());
+ $('#clear').hidden=!q;
+ if(q){
+   if(!matches($('.hero').textContent,q))hide($('.hero'));
+   chapters.forEach((s,i)=>{
+     if(matches(s.querySelector('h2').textContent,q))return;
+     if(!matches(s.textContent,q)){hide(s);hide(links[i]);return}
+     s.querySelectorAll('li,p,tr:not(:has(th)),.snippet,table').forEach(e=>{if(!matches(e.textContent,q))hide(e)})
+   });
+   const nodes=[], walk=document.createTreeWalker($('main'),NodeFilter.SHOW_TEXT);
+   while(walk.nextNode())if(!walk.currentNode.parentElement.closest('button,[hidden],#none,.toplink'))nodes.push(walk.currentNode);
+   for(const node of nodes){
+     const t=node.data,idx=normal(t).indexOf(q);
+     if(idx<0)continue;
+     const m=document.createElement('mark');m.textContent=t.slice(idx,idx+q.length);
+     node.replaceWith(t.slice(0,idx),m,t.slice(idx+q.length));
+   }
+ }
+ const count=chapters.filter(s=>!s.hidden).length;
+ $('#counter').textContent=q?(fa?fmt(count)+' بخش':fmt(count)+' sections'):'';
+ $('#none').hidden=!!count||!$('.hero').hidden;
+ window.scrollTo(0,0);track();
+}
+search.oninput=filter;
+$('#clear').onclick=()=>{search.value='';filter();search.focus()};
+document.onkeydown=e=>{
+ if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&document.activeElement!==search){e.preventDefault();search.focus();search.select()}
+ if(e.key==='Escape'&&search.value)$('#clear').click();
+};
+$('#theme').onclick=()=>document.documentElement.classList.toggle('dark');
+$('#print').onclick=()=>window.print();
+window.onbeforeprint=reset;
+window.onafterprint=()=>{if(search.value)filter()};
+window.addEventListener('scroll',track,{passive:true});track();
+$('.copy').onclick=async function(){
+ const pre=$('pre'), label=this.textContent;
+ try{await navigator.clipboard.writeText(pre.textContent);this.textContent=fa?'کپی شد':'Copied'}
+ catch{const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r);this.textContent=fa?'متن انتخاب شد':'Selected'}
+ setTimeout(()=>this.textContent=label,1700)
+};
+</script>
+</body></html>

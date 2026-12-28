@@ -5,6 +5,11 @@
 --  inlay hints عمداً تنظیم نشده (pyright پشتیبانی خوبی ندارد).
 -- ══════════════════════════════════════════════════════════════
 return {
+  before_init = function(_, config)
+    local python = require("mohsen.utils.python")
+    local settings = config.settings.python
+    settings.pythonPath = settings.pythonPath or python.project_python(config.root_dir or python.root())
+  end,
   settings = {
     pyright = {
       disableOrganizeImports = true, -- این کار را ruff انجام می‌دهد

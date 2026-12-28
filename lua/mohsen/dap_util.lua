@@ -40,22 +40,14 @@ function M.go_opts()
 end
 
 -- ────────────────────────────────────────────────────────────
--- Python interpreter for neotest-python
--- Priority: venv chosen with venv-selector > neotest-python's own logic
--- (VIRTUAL_ENV, .venv, venv, pipenv, poetry)
--- ────────────────────────────────────────────────────────────
+-- Use the same interpreter for tests and debug sessions.
 function M.python_for_tests(root)
-  local ok, vs = pcall(require, "venv-selector")
-  if ok then
-    local p = vs.python()
-    if p and p ~= "" then
-      return { p }
-    end
-  end
+  local python = require("mohsen.utils.python").project_python(root)
+  if python then return { python } end
+  -- Keep the adapter's Poetry, Pipenv and uv discovery for other layouts.
   return require("neotest-python.base").get_python_command(root)
 end
 
--- ────────────────────────────────────────────────────────────
 -- netcoredbg
 -- Mason requests the old asset (osx-amd64.tar.gz), which no longer exists
 -- on GitHub, so we install it ourselves with :NetcoredbgInstall

@@ -1,4 +1,3 @@
--- lua/mohsen/plugins/roslyn.lua
 -- ══════════════════════════════════════════════════════════════
 --  Roslyn LSP برای C# / .NET
 --
@@ -9,7 +8,7 @@
 --
 --  پیش‌نیاز:
 --    1. dotnet SDK: dotnet --version
---    2. داخل Neovim: :RoslynInstall
+--    2. داخل Neovim: :MasonInstall roslyn-language-server
 -- ══════════════════════════════════════════════════════════════
 return {
   {
@@ -21,12 +20,7 @@ return {
     },
     -- init زودتر از config اجرا می‌شود؛ اینجا تنظیمات سرور را ست می‌کنیم
     init = function()
-      local ok, cmp_nvim_lsp = pcall(require, "cmp_nvim_lsp")
-      local capabilities = ok and cmp_nvim_lsp.default_capabilities()
-        or vim.lsp.protocol.make_client_capabilities()
-
       vim.lsp.config("roslyn", {
-        capabilities = capabilities,
         settings = {
           ["csharp|inlay_hints"] = {
             csharp_enable_inlay_hints_for_implicit_variable_types    = true,

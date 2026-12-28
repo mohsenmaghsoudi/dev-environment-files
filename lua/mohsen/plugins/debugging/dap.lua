@@ -1,4 +1,3 @@
--- lua/mohsen/plugins/dap.lua
 -- ══════════════════════════════════════════════════════════════
 --  Debug Adapter Protocol: Go (Delve) + Python (debugpy) + C# / .NET (netcoredbg)
 --
@@ -17,11 +16,14 @@
 --  Requirements:
 --    Go     -> delve (mason)
 --    Python -> debugpy (mason)
---    C#     -> netcoredbg: :NetcoredbgInstall (Mason's package is broken)
+--    C#     -> netcoredbg via Mason on Linux
 -- ══════════════════════════════════════════════════════════════
 return {
   {
     "mfussenegger/nvim-dap",
+    ft = { "python", "go", "cs", "fsharp" },
+    keys = { "<F5>", "<F9>", "<F10>", "<F11>", "<S-F11>", "<leader>du", "<leader>dd", "<leader>dR" },
+    cmd = { "NetcoredbgInstall", "DapContinue", "DapToggleBreakpoint" },
     dependencies = {
       "rcarriga/nvim-dap-ui",
       "nvim-neotest/nvim-nio",
@@ -80,7 +82,9 @@ return {
 
       local ok_dappy, dappy = pcall(require, "dap-python")
       if ok_dappy then
-        dappy.setup(debugpy_python)
+        local python = require("mohsen.utils.python")
+        dappy.setup(debugpy_python, { pythonPath = function() return python.executable() end })
+        python.debug_configs(dap)
         dappy.test_runner = "pytest"
 
         -- Extra config: also step into library code
@@ -89,6 +93,7 @@ return {
           request = "launch",
           name = "Launch file (justMyCode=false)",
           program = "${file}",
+          pythonPath = function() return python.executable() end,
           justMyCode = false,
         })
 
@@ -127,7 +132,7 @@ return {
         local cmd = util.find_netcoredbg()
         if not cmd then
           vim.notify(
-            "netcoredbg not found.\nRun in nvim:  :NetcoredbgInstall",
+            "netcoredbg not found.\nLinux: :MasonInstall netcoredbg. macOS ARM: :NetcoredbgInstall",
             vim.log.levels.ERROR,
             { title = "DAP .NET" }
           )
@@ -164,12 +169,16 @@ return {
 
       -- First dotnet build (async, nvim does not freeze), then pick a dll.
       -- Uses nvim-dap's documented coroutine model.
-      local function dotnet_program()
+      local dotnet = require("mohsen.utils.dotnet")
+      local function dotnet_program(cwd, project)
+        cwd = cwd or dotnet.directory()
+        project = project or dotnet.project()
         return coroutine.create(function(dap_co)
-          local cwd = vim.fn.getcwd()
+          local cmd = { "dotnet", "build", "--nologo", "-v", "q" }
+          if project then table.insert(cmd, project) end
           vim.notify("dotnet build …", vim.log.levels.INFO, { title = "DAP .NET" })
 
-          vim.system({ "dotnet", "build", "--nologo", "-v", "q" }, { text = true, cwd = cwd }, function(res)
+          vim.system(cmd, { text = true, cwd = cwd }, function(res)
             vim.schedule(function()
               if res.code ~= 0 then
                 vim.notify(
@@ -207,7 +216,7 @@ return {
           name = "Launch: Console / .NET App",
           request = "launch",
           program = dotnet_program,
-          cwd = "${workspaceFolder}",
+          cwd = dotnet.directory,
           stopAtEntry = false,
           console = "integratedTerminal",
           env = { DOTNET_ENVIRONMENT = "Development" },
@@ -217,7 +226,7 @@ return {
           name = "Launch: ASP.NET Core",
           request = "launch",
           program = dotnet_program,
-          cwd = "${workspaceFolder}",
+          cwd = dotnet.directory,
           stopAtEntry = false,
           console = "integratedTerminal",
           env = {
@@ -240,6 +249,9 @@ return {
       vim.api.nvim_create_autocmd("FileType", {
         pattern = "cs",
         callback = function()
+          vim.keymap.set("n", "<leader>Cl", function()
+            dotnet.profile(dotnet_program)
+          end, { desc = "Debug launchSettings.json profile", buffer = true })
           vim.keymap.set("n", "<leader>Co", dap.continue, { desc = "C# DAP: Continue", buffer = true })
           vim.keymap.set("n", "<leader>Cb", dap.toggle_breakpoint, { desc = "C# DAP: Toggle Breakpoint", buffer = true })
         end,

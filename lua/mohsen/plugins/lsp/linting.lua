@@ -14,20 +14,13 @@ return {
       go = { "golangcilint" },
     }
 
-    -- golangci-lint v2 parser
-    local golangcilint = lint.linters.golangcilint
-    golangcilint.args = {
-      "run",
-      "--output.json.path=stdout",
-      "--output.text.path=stderr",
-      "--show-stats=false",
-      "--default=standard",
-    }
-
     local lint_augroup = vim.api.nvim_create_augroup("lint", { clear = true })
     vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "InsertLeave" }, {
       group = lint_augroup,
-      callback = function()
+      callback = function(ev)
+        if vim.bo[ev.buf].filetype == "go" and ev.event ~= "BufWritePost" then
+          return
+        end
         lint.try_lint()
       end,
     })

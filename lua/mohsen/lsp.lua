@@ -48,7 +48,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		keymap.set("n", "K", vim.lsp.buf.hover, opts) -- show documentation for what is under cursor
 
 		opts.desc = "Restart LSP"
-		keymap.set("n", "<leader>rs", ":LspRestart<CR>", opts) -- mapping to restart lsp if necessary
+		keymap.set("n", "<leader>rs", "<cmd>lsp restart<CR>", opts) -- mapping to restart lsp if necessary
 	end,
 })
 
@@ -136,26 +136,8 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		-- Restart Roslyn (دستور جدید؛ :Roslyn restart منسوخ شده)
 		map("<leader>Cs", "<cmd>lsp restart roslyn<cr>", "Restart Roslyn")
 
-		-- ────────────────────────────────────────────────
-		-- features: inlay hints و code lens
-		-- همه داخل pcall تا هیچ ارور/deprecation کل callback را نشکند.
-		-- codelens.refresh بدون آرگومان صدا زده می‌شود (فرم {bufnr} منسوخ شده).
-		-- ────────────────────────────────────────────────
-
-		-- Inlay hints به‌صورت پیش‌فرض خاموش است.
-		-- علت: باگ runtime نسخه 0.12.x که هنگام نمایش hint خطای
-		-- «Invalid 'col': out of range» می‌دهد. با <leader>Ch دستی روشن کن.
-		-- pcall(vim.lsp.inlay_hint.enable, true, { bufnr = bufnr })
-
-		-- Code lens: refresh خودکار
 		if client:supports_method("textDocument/codeLens") then
-			pcall(vim.lsp.codelens.refresh)
-			vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "CursorHold" }, {
-				buffer = bufnr,
-				callback = function()
-					pcall(vim.lsp.codelens.refresh)
-				end,
-			})
+			vim.lsp.codelens.enable(true, { bufnr = bufnr })
 		end
 	end,
 })

@@ -2,26 +2,22 @@ return {
   {
     "williamboman/mason-lspconfig.nvim",
     opts = {
+      -- roslyn.nvim already starts the C# server.
+      automatic_enable = { exclude = { "roslyn_ls" } },
       ensure_installed = {
         "ts_ls",
         "html",
         "cssls",
         "tailwindcss",
-        "svelte",
         "lua_ls",
-        "graphql",
         "emmet_ls",
-        "prismals",
         "pyright",
         "ruff",
         "gopls",
         "jsonls",
-        "helm_ls",
         "bashls",
-        "ansiblels",
         "yamlls",
         "dockerls",
-        -- roslyn is not in mason-lspconfig; install it with :RoslynInstall
       },
     },
     dependencies = {
@@ -47,7 +43,6 @@ return {
         "prettier",
         "stylua",
         "eslint_d",
-        "ruff",
         "debugpy",  -- Python debugger
         -- Go
         "delve",
@@ -59,9 +54,9 @@ return {
         "gotests",      -- table-driven test generator
         "iferr",        -- GoIfErr
         -- C#
-        -- netcoredbg is intentionally not here: Mason requests the old asset
-        -- (osx-amd64.tar.gz) and gets a 404. Run in nvim:  :NetcoredbgInstall
-        "csharpier", -- formatter
+        "roslyn-language-server",
+        "csharpier",
+        vim.fn.has("linux") == 1 and "netcoredbg" or nil,
       },
     },
     dependencies = { "williamboman/mason.nvim" },

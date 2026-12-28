@@ -45,13 +45,10 @@ return {
         python = { "ruff_organize_imports", "ruff_format" },
 
         go = { "goimports", "gofumpt" },
-        gomod = { "goimports" },
-        gowork = { "goimports" },
 
         cs = { "csharpier" },
       },
 
-      
       format_on_save = function(bufnr)
         -- برای C# تایم‌اوت بیشتر چون csharpier روی اجرای اول کند است
         local ft = vim.bo[bufnr].filetype
