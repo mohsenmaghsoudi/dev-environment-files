@@ -6,6 +6,8 @@ The [Persian PostgreSQL workshop](docs/backend-lab-fa.html) includes four runnab
 
 ## 1. Find your files and settings
 
+With two or more windows in a tab, press `Space tm` to move the active split into its own tab. This uses Neovim’s built-in `Ctrl+w` then `Shift+t`. Use `Space tf` to open the current file in another tab while keeping the original split. Switch tabs with `Space tn` and `Space tp`.
+
 - `lua/mohsen/core/` contains general options, keymaps and automatic commands. Persistent undo keeps edit history after reopening a file. It is disabled for files named `.env` and `.env.*`.
 - `lua/mohsen/plugins/` groups plugin settings under `editor`, `ui`, `git`, `ai`, `languages`, `lsp`, `debugging`, `testing` and `backend`. Each directory is registered in `lua/mohsen/lazy.lua`.
 - `after/ftplugin/` contains Python and C# buffer shortcuts. `after/lsp/` contains language server settings. `lua/mohsen/utils/` contains interpreter, project and task helpers.

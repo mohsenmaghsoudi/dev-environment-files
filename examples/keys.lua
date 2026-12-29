@@ -1,4 +1,4 @@
--- Check the installed mappings and run the directory suite with the real Space Ta.
+-- Check the installed mappings, run the directory suite and move a split into a tab.
 local ft = vim.bo.filetype
 local languages = {
   python = "Pe Pv Pr Pi PF PU Po Pf Pt Pa Pn PC PM Pm Pc",
@@ -9,7 +9,7 @@ local leader = [[
 Hs Ha Hr Hq Hb Bb Ba Bf oe ot or os ld
 Tt TT Ta Tl Td TS Ts To TO Tw Tc TC Tv
 dd dn di do dC db dB dr dR dq dc du de
-mp ll D rn ca rs ff fs ft fc fo fr ee ef ec er sv sh se sx sm to tx tn tp tf
+mp ll D rn ca rs ff fs ft fc fo fr ee ef ec er sv sh se sx sm to tx tn tp tf tm
 nh + - r rr R xw xd xl xq xt lg gd gh gq wr ws
 ]]
 local normal = "gd gD gR gt gi K gl [d ]d [T ]T [t ]t gcc gbc <F5> <F9> <F10> <F11> <S-F11>"
@@ -55,6 +55,17 @@ local function verify()
   )
   vim.wait(650) -- Allow Neotest to finish streaming output before exiting.
   print("Space Ta passed for " .. vim.fn.getcwd())
+
+  local original = vim.api.nvim_get_current_tabpage()
+  local buf = vim.api.nvim_get_current_buf()
+  vim.cmd("vsplit requests.http")
+  local http = vim.api.nvim_get_current_buf()
+  vim.cmd("wincmd p")
+  vim.api.nvim_feedkeys(" tm", "mx", false)
+  assert(vim.api.nvim_get_current_tabpage() ~= original and vim.api.nvim_get_current_buf() == buf)
+  local remaining = vim.api.nvim_tabpage_list_wins(original)
+  assert(#remaining == 1 and vim.api.nvim_win_get_buf(remaining[1]) == http, "Original split layout is wrong")
+  print("Space tm moved the test file and left requests.http in the original tab")
 end
 local ok, err = pcall(verify)
 if not ok then
