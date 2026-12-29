@@ -4,6 +4,19 @@ Open this guide with `:BackendGuide`. Start Neovim in the project or solution di
 
 The [Persian PostgreSQL workshop](docs/backend-lab-fa.html) includes four runnable apps, numbered source lines, Kulala requests and a shortcut checklist. See [examples](examples/README.md) for the automated checks.
 
+### What changed for project environments
+
+- Open Neovim normally. Exported variables work by default. `Space oe` now enables a trusted project file for Python commands, backend tasks, Go runs and Dadbod. You can switch back without reopening Neovim. Stop and relaunch an existing server to apply the change.
+- `Space ox` runs a command with this choice in any language. The [JavaScript exercise](examples/README.md#try-another-language) demonstrates the switch. `Space os` keeps its usual shell behavior.
+- The [Persian guide](docs/neovim-fa.html#tasks) and [English guide](docs/neovim-en.html#tasks) explain both workflows. The [workshop](docs/backend-lab-fa.html#env) includes the updated templates and downloadable examples. All four APIs now show `SHOP_LABEL` in the `label` field of `GET /health`. If you have an older Go example, add `SHOP_LABEL=workshop` to `go/.env` if missing.
+- The API check verifies the inherited label and database name. The shortcut check includes `Space ox`. The debugger exercise follows the updated Go lines and gives Python's debugger time to finish pending requests before shutdown.
+
+To check the environment toggle, Dadbod refresh and command runner in temporary projects, run this from the configuration root. This check needs the configured Neovim plugins and does not require PostgreSQL.
+
+```sh
+nvim --headless -i NONE -n "+luafile tests/project_env.lua"
+```
+
 ## 1. Find your files and settings
 
 With two or more windows in a tab, press `Space tm` to move the active split into its own tab. This uses Neovim’s built-in `Ctrl+w` then `Shift+t`. Use `Space tf` to open the current file in another tab while keeping the original split. Switch tabs with `Space tn` and `Space tp`.
@@ -80,12 +93,30 @@ F9 toggles a breakpoint. F5 continues, F10 steps over, F11 steps into and Shift-
 
 ## 7. Manage tasks and environment variables
 
-For the inventory projects, follow the [project .env setup](examples/README.md#load-a-project-env) or the [Persian walkthrough](docs/neovim-fa.html#tasks). Launch Neovim with `uv run --no-project --env-file .env -- nvim app/main.py` from the FastAPI directory to make the connection available to Dadbod. A plain `nvim` session can use `Space oe` for backend tasks, but that toggle does not set Dadbod’s environment.
+Choose how to supply variables in the [inventory examples](examples/README.md#load-a-project-env) or follow the [Persian walkthrough](docs/neovim-fa.html#tasks).
 
-- `Space or` runs a discovered task. `Space os` runs a shell command. `Space ot` toggles the Overseer task list. Press Enter on a task to choose an action such as stopping or restarting a server.
-- In a Python or C# buffer, `Space oe` enables or disables reading the project’s `.env` for subsequent backend tasks in this session. These include the framework launchers, pytest coverage, .NET commands and migration menus.
-- The task helper supports single-line `KEY=value` assignments with optional surrounding quotes. It does not evaluate shell expressions, expand variables or change Neovim’s global environment. Generic Overseer shell tasks, direct Python commands and debuggers have their own environment handling. A framework may load its own environment files independently.
+- **Shell** — Export the variables before opening Neovim. Run the normal launcher. No file or toggle is required.
+- **Project file** — Open the source file normally and press `Space oe` once. The trusted project `.env` overrides matching shell values for new Python runs, `Space PU`, `Space PF`, pytest coverage, .NET tasks, migrations and `Space Gr`. Press it again to return to inherited values. Stop and launch the server again after a change.
+- Open `Space Bb` from the source file. Dadbod keeps shell and saved connections. If a separate project connection is available alongside a shell connection, the project name ends in `(.env)`. Open a new query after switching.
+- Use one `KEY=value` per line with optional quotes. The loader never executes shell expressions, expands references or changes Neovim’s global environment. Generic shell tasks and debuggers have their own settings. A framework can also load its own files.
+- `Space or` runs a discovered task. `Space os` runs a shell command. `Space ot` toggles the Overseer task list. Press Enter on a task to stop it. Go uses Overseer with the file enabled and `:GoStop` for the default GoRun launcher.
 - JSON and YAML get schema completion and validation through SchemaStore. The schema catalog loads when the corresponding language server starts.
+
+### Run another language with the same variables
+
+`Space oe` chooses the environment for this project. **Space ox** runs a command with that choice. It works with any installed runtime or build tool. The prompt shows the working directory and either `[shell]` or `[.env]`. Press Esc to cancel if the directory is wrong. Commands run in a shell, so only enter commands you trust.
+
+| Project | Start | Read the value in code |
+| --- | --- | --- |
+| Python / FastAPI / Flask | `Space Pr` / `Space PU` / `Space PF` | `os.getenv("SHOP_LABEL", "local")` |
+| Go | `Space Gr` | `os.LookupEnv("SHOP_LABEL")` |
+| C# / .NET | `Space Cr` | `Environment.GetEnvironmentVariable("SHOP_LABEL")` |
+| JavaScript | `Space ox`, then `node main.js` | `process.env.SHOP_LABEL` |
+| Other languages | `Space ox`, then the project's normal command, e.g. `cargo run` or `php index.php` | Read the process environment in your program |
+
+Try the [Node.js exercise](examples/README.md#try-another-language) or enter `printenv SHOP_LABEL` at the `Space ox` prompt in any sample. Use the source window. For .NET put the file beside the selected project file. For other languages the command looks up the nearest project marker such as `.env`, `.env.example`, `package.json`, `Cargo.toml` or `.git`, falling back to the file's directory.
+
+The toggle also applies to the dedicated Python terminal and backend task shortcuts. It does not inject values into Neovim itself, `:terminal`, `Space os`, Neotest, debuggers, language servers or Kulala requests. Those tools can have their own loaders. To share variables with all child processes, export them before opening Neovim. Keep secrets out of commands, output and Git.
 
 ## 8. Connect to databases and manage migrations
 

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -50,7 +51,11 @@ func handler(db *sql.DB) http.Handler {
 			http.Error(w, "Database unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		reply(w, 200, map[string]string{"database": name})
+		label, ok := os.LookupEnv("SHOP_LABEL")
+		if !ok {
+			label = "local"
+		}
+		reply(w, 200, map[string]string{"database": name, "label": label})
 	})
 	mux.HandleFunc("/items/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.Atoi(r.PathValue("id"))

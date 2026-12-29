@@ -1,43 +1,25 @@
+local env = require("mohsen.utils.env")
 local M = {}
 
--- Opt in per directory and per session. Never source project files as shell code.
-local enabled = {}
-function M.toggle_env()
-  local cwd
-  if vim.bo.filetype == "python" then
-    cwd = require("mohsen.utils.python").root()
-  elseif vim.bo.filetype == "cs" then
-    cwd = require("mohsen.utils.dotnet").directory()
-  else
-    cwd = vim.fn.getcwd()
-  end
-  local path = cwd .. "/.env"
-  if not enabled[cwd] and vim.fn.filereadable(path) == 0 then
-    return vim.notify("No " .. path)
-  end
-  enabled[cwd] = not enabled[cwd]
-  vim.notify((enabled[cwd] and "Enabled " or "Disabled ") .. path .. " for backend tasks")
-end
-
-local function environment(cwd)
-  local env = {}
-  if not enabled[cwd] or vim.fn.filereadable(cwd .. "/.env") == 0 then
-    return
-  end
-  for _, line in ipairs(vim.fn.readfile(cwd .. "/.env")) do
-    local key, value = line:match("^%s*([%a_][%w_]*)%s*=%s*(.*)$")
-    if key then
-      env[key] = vim.trim(value):gsub("^'(.*)'$", "%1"):gsub('^"(.*)"$', "%1")
-    end
-  end
-  return env
-end
-
 function M.start(cmd, cwd)
-  local task = require("overseer").new_task({ cmd = cmd, cwd = cwd, env = environment(cwd) })
+  local task = require("overseer").new_task({ cmd = cmd, cwd = cwd, env = env.values(cwd) })
+  vim.t.backend_root = cwd
   task:start()
   task:open_output("horizontal")
+  local buf = task:get_bufnr()
+  if buf then
+    vim.b[buf].backend_root = cwd
+  end
   return task
+end
+
+function M.run_command()
+  local cwd = env.root()
+  local source = env.enabled(cwd) and ".env" or "shell"
+  local cmd = vim.trim(vim.fn.input(("Run in %s [%s]: "):format(vim.fn.fnamemodify(cwd, ":~"), source)))
+  if cmd ~= "" then
+    return M.start(cmd, cwd)
+  end
 end
 
 function M.migrations(tool)

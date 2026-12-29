@@ -6,7 +6,7 @@ local languages = {
   cs = "Cp Cr Cw CB Cn CM Ch CL Cf Ci Cs Cl Co Cb",
 }
 local leader = [[
-Hs Ha Hr Hq Hb Bb Ba Bf oe ot or os ld
+Hs Ha Hr Hq Hb Bb Ba Bf oe ox ot or os ld
 Tt TT Ta Tl Td TS Ts To TO Tw Tc TC Tv
 dd dn di do dC db dB dr dR dq dc du de
 mp ll D rn ca rs ff fs ft fc fo fr ee ef ec er sv sh se sx sm to tx tn tp tf tm

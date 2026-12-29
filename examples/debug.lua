@@ -3,7 +3,7 @@ assert(#vim.api.nvim_list_uis() == 0)
 local projects = {
   fastapi = { port = 8000, profile = "FastAPI (Uvicorn)", target = "app.main:app", inside = 10 },
   flask = { port = 5000, profile = "Flask", target = "app", inside = 10 },
-  go = { port = 8091, profile = "Debug", inside = 26 },
+  go = { port = 8091, profile = "Debug", inside = 27 },
   dotnet = { port = 5180, profile = "Inventory", inside = 76 },
 }
 local name = vim.fn.fnamemodify(vim.fn.getcwd(), ":t")
@@ -81,6 +81,10 @@ local function check()
   )
   assert(response.response.response_code == 200 and vim.json.decode(response.body).stock == "low")
   press(" dc")
+  -- Let the UI finish queued stack requests before disconnecting debugpy.
+  if project.target then
+    vim.wait(500)
+  end
 end
 local ok, err = pcall(check)
 if dap.session() then

@@ -6,9 +6,16 @@ return {
     {
       "<leader>oe",
       function()
-        require("mohsen.utils.tasks").toggle_env()
+        require("mohsen.utils.env").toggle()
       end,
-      desc = "Toggle .env for project tasks",
+      desc = "Toggle project .env for tasks and Dadbod",
+    },
+    {
+      "<leader>ox",
+      function()
+        require("mohsen.utils.tasks").run_command()
+      end,
+      desc = "Run command with project environment",
     },
     { "<leader>or", "<cmd>OverseerRun<cr>", desc = "Run project task" },
     { "<leader>ot", "<cmd>OverseerToggle<cr>", desc = "Toggle task list" },

@@ -49,7 +49,8 @@ function M.run(args)
   local cmd = vim.list_extend({ M.executable() }, args)
   local cwd = M.root()
   vim.cmd("botright 15new")
-  vim.fn.jobstart(cmd, { term = true, cwd = cwd })
+  vim.b.backend_root = cwd
+  vim.fn.jobstart(cmd, { term = true, cwd = cwd, env = require("mohsen.utils.env").values(cwd) })
   vim.cmd.startinsert()
 end
 

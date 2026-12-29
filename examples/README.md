@@ -11,7 +11,7 @@ bash debug.sh
 
 Preparation starts one local PostgreSQL 16 container, installs project dependencies, applies the Python and .NET baselines and runs three stock tests per app with coverage. The initialization SQL runs only on the first start with a new volume. Keep the sample credentials local. All four databases share a demonstration account. The separate database names prevent accidental row collisions. The account can access all four databases.
 
-The mapping check loads a test file in each project, checks Normal-mode mappings and completion configuration, then runs Space Ta and verifies that Space tm moves the test file into its own tab while requests.http stays behind. The API check requires the four ports to be free. It starts and stops its own servers, drives Kulala through Neovim, checks 16 responses per server and reads the rows back inside the container. It overwrites inventory ID 1 and removes ID 2. Use the supplied disposable databases only. The debugger check starts each application with the configured debugger, sends a Kulala PUT and checks the four expected stop lines and the final response. The HTML lists manual checks separately.
+The mapping check loads a test file in each project, checks Normal-mode mappings and completion configuration, then runs Space Ta and verifies that Space tm moves the test file into its own tab while requests.http stays behind. The API check requires the four ports to be free. It checks the database name and an inherited SHOP_LABEL on each health endpoint, starts and stops its own servers, drives Kulala through Neovim, checks 16 responses per server and reads the rows back inside the container. It overwrites inventory ID 1 and removes ID 2. Use the supplied disposable databases only. The debugger check starts each application with the configured debugger, sends a Kulala PUT and checks the four expected stop lines and the final response. The HTML lists manual checks separately.
 
 | Directory | Entry | Start in Neovim | Port | Database |
 | --- | --- | --- | --- | --- |
@@ -26,30 +26,61 @@ From this directory, run `docker compose stop postgres` to stop the server while
 
 ## Load a project .env
 
-Each project includes a template with local demo values. From `examples/`, pick one directory below. Copy the template once, keeping any existing file. For example, in FastAPI run
+Choose one method. Both use the same launch keys in the table above.
+
+**Project file** — From `examples/`, copy the local template once if needed and open the code normally.
 
 ```sh
 cd fastapi
 test -e .env || cp .env.example .env
-uv run --no-project --env-file .env -- nvim app/main.py
+nvim app/main.py
 ```
 
-| Working directory | Template → local file | Launch with the file |
+| Working directory | Template → local file | Open |
 | --- | --- | --- |
-| fastapi | `.env.example` → `.env` | `uv run --no-project --env-file .env -- nvim app/main.py` |
-| flask | `.env.example` → `.env` | `uv run --no-project --env-file .env -- nvim app.py` |
-| go | `.env.example` → `.env` | `uv run --no-project --env-file .env -- nvim main.go` |
-| dotnet | `Shop/.env.example` → `Shop/.env` | `uv run --no-project --env-file Shop/.env -- nvim Shop/Program.cs` |
+| fastapi | `.env.example` → `.env` | `nvim app/main.py` |
+| flask | `.env.example` → `.env` | `nvim app.py` |
+| go | `.env.example` → `.env` | `nvim main.go` |
+| dotnet | `Shop/.env.example` → `Shop/.env` | `nvim Shop/Program.cs` |
 
-This uses uv as the environment loader for Neovim and its child processes. Only load trusted files. Keep private values out of the committed templates. The examples ignore `.env`. If you already have one, merge the missing keys manually. If an earlier export points to another project, run `unset DBUI_NAME DBUI_URL SHOP_LABEL` in the terminal before launching again.
+Press `Space oe` once in the code window. Check the **Enabled** path. Only enable trusted files. Keep private values out of the committed templates. If a file already exists, merge missing keys manually.
 
-- `DBUI_NAME` labels the connection. `DBUI_URL` supplies the PostgreSQL URL to Dadbod. The apps and migrations still use their own configured connections.
-- `SHOP_LABEL=workshop` changes the label returned by `GET /health` in Python and .NET. Go returns the database name only. Restart the editor with the command above after changing inherited values.
-- To try just the task loader, start plain Neovim in a fresh terminal. In a Python or C# buffer, press `Space oe`, then launch the service from the table above. Run line 2 of `requests.http` with `Space Hs`. After stopping the service via `Space ot`, toggle `Space oe` off and restart. Without an inherited label, the result returns to `local`. This toggle applies to future backend tasks in this session. It does not update the Dadbod panel or GoRun.
+**Shell variables** — From `examples/`, run the following in a terminal. Skip `Space oe`. If these values are already exported, just open the file.
+
+```sh
+cd fastapi
+export SHOP_LABEL=terminal
+export DBUI_NAME=shop_fastapi
+export DBUI_URL=postgresql://shop:shop_local@127.0.0.1:55432/shop_fastapi
+nvim app/main.py
+```
+
+**Check the result** — Press `Space PU`, clear the prompt with `Ctrl+u`, enter `app.main:app` and press Enter. In the code window run `:e +2 requests.http` and press `Space Hs`. The label should be `workshop` with the template or `terminal` with the exports above. All four APIs return the database name and label. With neither source, the label defaults to `local`. If you already have a Go file from an older copy, add `SHOP_LABEL=workshop` to `go/.env` if missing.
+
+- The toggle applies per project for this session. File values override matching exports for new launches. Other exports remain available. Stop the service with `Space ot` → Enter → Stop, then use its launch key again. For Go without the file, use `:GoStop`.
+- `DBUI_NAME` and `DBUI_URL` configure Dadbod. The apps and migrations have their own connections. Reopen `Space Bb` from the source file after edits. Choose the entry ending in `(.env)` if both connections appear. Existing SQL buffers keep their original connection.
+- `:echo $DBUI_NAME` only shows the inherited name. Changing exports requires reopening Neovim from that terminal. Use `unset SHOP_LABEL DBUI_NAME DBUI_URL` there to clear them.
+
+## Try another language
+
+Use `Space ox` to run a command with the same project environment. This optional Node.js example needs only Node.js and the Neovim configuration. Run these commands from `examples/`.
+
+```sh
+cd javascript
+test -e .env || cp .env.example .env
+SHOP_LABEL=terminal nvim main.js
+```
+
+1. In Normal mode press `Space ox`, type `node main.js` and press Enter. Expect `terminal`.
+2. Return to the code window with `Ctrl+w w`. Press `Space oe` once. Run `Space ox` → `node main.js` again. The prompt shows `[.env]` and the output should be `workshop`.
+3. Return to the source file, press `Space oe` again and rerun. Expect `terminal`. The program reads `process.env.SHOP_LABEL` and defaults to `local`.
+4. In any other project, put a trusted `.env` at the project root and substitute the command you normally use, such as `cargo run` or `php index.php`. Check the directory in the prompt. Only run trusted commands.
+
+Each API demonstrates the same setting. See `fastapi/app/main.py:22`, `flask/app.py:14`, `go/main.go:54` and `dotnet/Shop/Program.cs:14`. Use `Space ox` → `printenv SHOP_LABEL` to check this non-secret variable before starting a server. `Space os`, regular terminals, Neotest, debuggers and Kulala have separate environment handling. Kulala reads the response from the running app.
 
 ## Query PostgreSQL in Dadbod
 
-1. Check `:echo $DBUI_NAME`. If the result is blank or the panel says **No connections**, check the file path with `:pwd` and reopen Neovim using the matching command above. The database container must be running. The API can be stopped.
+1. Start the database container. The API can be stopped. If the panel says **No connections**, check the exports or the path in the **Enabled** message and the `DBUI_URL` entry in that file.
 2. Press `Space Bb`, highlight the connection with `j` or `k` and press Enter. Choose **New query**. To browse rows instead, expand **Schemas → public → inventory → List**, then press `Space S` in the SQL buffer.
 3. Press `i`, paste the following SQL, then press Esc.
 

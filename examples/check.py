@@ -1,5 +1,6 @@
 """Run from examples after preparing the four projects and starting Compose."""
 
+import json
 import os
 import socket
 import subprocess as sp
@@ -18,7 +19,8 @@ def check(project, port, command):
         sock.bind(("127.0.0.1", port))  # Abort before sending writes to a busy port.
     print(f"Starting {project} on {port}", flush=True)
     with tempfile.TemporaryFile() as log:
-        proc = sp.Popen(command, cwd=path, stdout=log, stderr=sp.STDOUT)
+        env = dict(os.environ, SHOP_LABEL="terminal")
+        proc = sp.Popen(command, cwd=path, stdout=log, stderr=sp.STDOUT, env=env)
         try:
             for _ in range(150):
                 if proc.poll() is not None:
@@ -27,7 +29,16 @@ def check(project, port, command):
                 conn = HTTPConnection("127.0.0.1", port, timeout=2)
                 try:
                     conn.request("GET", "/health")
-                    if conn.getresponse().status == 200:
+                    response = conn.getresponse()
+                    if response.status == 200:
+                        health = json.load(response)
+                        if (
+                            health.get("label") != env["SHOP_LABEL"]
+                            or health.get("database") != "shop_" + project
+                        ):
+                            raise RuntimeError(
+                                f"Unexpected /health response for {project}"
+                            )
                         break
                 except ConnectionRefusedError:
                     pass
