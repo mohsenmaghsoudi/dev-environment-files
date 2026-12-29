@@ -114,6 +114,7 @@ th,td,li,p,.snippet,tr{break-inside:avoid}
 mark,pre,.snippet,.tools,kbd,code,table,th,.hero p,.lead,h2 span{background:none;color:#111}
 pre strong{color:#145346}
 }
+.lesson{color:var(--link);text-decoration:underline}h3{margin:26px 0 8px;color:var(--mint)}.notice{background:var(--wash);padding:12px 16px;border-inline-start:4px solid var(--mint);border-radius:8px}
 </style>
 </head>
 <body id="top">
@@ -165,9 +166,75 @@ pre strong{color:#145346}
 </section>
 <section id="tasks"><h2><span>۰۷</span><a href="#tasks">مدیریت کارها و متغیرهای محیطی</a></h2>
 <ul><li>با <kbd dir="ltr">Space or</kbd> یکی از کارهای شناسایی‌شدهٔ پروژه را اجرا کن. <kbd dir="ltr">Space os</kbd> برای اجرای دستور شل و <kbd dir="ltr">Space ot</kbd> برای نمایش فهرست کارهای Overseer است. روی یک کار، کلید Enter را بزن تا گزینه‌هایی مثل توقف یا راه‌اندازی مجدد سرور را ببینی.</li><li>در فایل پایتون یا سی‌شارپ، با <kbd dir="ltr">Space oe</kbd> خواندن فایل <code dir="ltr">.env</code> پروژه را برای کارهای بعدی بک‌اند در همین نشست فعال یا غیرفعال کن. این تنظیم برای اجرای فریم‌ورک‌ها، بررسی پوشش pytest، دستورهای دات‌نت و منوهای مهاجرت پایگاه داده به کار می‌رود.</li><li>هر متغیر را در یک خط به‌صورت <code dir="ltr">KEY=value</code> بنویس. می‌توانی مقدار را داخل گیومه بگذاری. این ابزار عبارت‌های شل را اجرا نمی‌کند، متغیرها را در مقدارهای دیگر جای‌گذاری نمی‌کند و محیط سراسری Neovim را تغییر نمی‌دهد. کارهای عمومی Overseer، اجرای مستقیم پایتون و اشکال‌زداها محیط خودشان را دارند. هر فریم‌ورک هم می‌تواند فایل‌های محیطی خودش را مستقل بخواند.</li><li>SchemaStore برای فایل‌های JSON و YAML تکمیل خودکار و اعتبارسنجی بر اساس طرح‌واره را فراهم می‌کند. فهرست طرح‌واره‌ها هنگام شروع سرور زبان مربوطه بارگذاری می‌شود.</li></ul>
+<h3>تمرین عملی با FastAPI و PostgreSQL</h3>
+<p>این مثال برای نسخه‌ای است که در <code dir="ltr">~/Projects/nvim-test/examples</code> باز کرده‌ای. اگر با مخزن اصلی کار می‌کنی، به جای آن از <code dir="ltr">~/.config/nvim/examples</code> استفاده کن. برای فرمان‌های مخصوص Flask، Go و دات‌نت، <a class="lesson" href="backend-lab-fa.html#env">راهنمای هر پروژه</a> را ببین.</p>
+<h3>۱. فایل تنظیمات همین پروژه را بساز</h3>
+<p>فایل <code dir="ltr">.env</code> چند خط ساده به‌شکل <code dir="ltr">KEY=value</code> دارد. هر برنامه فقط متغیرهایی را می‌خواند که برایشان کد دارد. برای تمرین به پوشهٔ <code dir="ltr">~/Projects/nvim-test/examples/fastapi</code> برو. دستور زیر فقط در صورت نبود فایل محلی، الگو را کپی می‌کند.</p>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">cd ~/Projects/nvim-test/examples/fastapi
+test -e .env || cp ~/.config/nvim/examples/fastapi/.env.example .env</pre></div>
+<p>اگر فایل از قبل وجود دارد یا الگوی نسخهٔ قدیمی ناقص است، با <code dir="ltr">nvim .env</code> فایل را باز کن. با <kbd dir="ltr">i</kbd> فقط کلیدهای جاافتاده را اضافه کن. برای ذخیره و خروج <kbd dir="ltr">Esc</kbd> و سپس <code dir="ltr">:wq</code> و <kbd dir="ltr">Enter</kbd> را بزن.</p>
+<div class="snippet" dir="ltr"><div class="tools">.env<button class="copy">کپی</button></div><pre dir="ltr">SHOP_LABEL=workshop
+DBUI_NAME=shop_fastapi
+DBUI_URL=postgresql://shop:shop_local@127.0.0.1:55432/shop_fastapi</pre></div>
+<p><code dir="ltr">DBUI_NAME</code> نامی است که در پنل می‌بینی. <code dir="ltr">DBUI_URL</code> آدرس اتصال Dadbod است. در این مثال، کاربر <code dir="ltr">shop</code> به PostgreSQL روی <code dir="ltr">127.0.0.1:55432</code> وصل می‌شود. آخر آدرس، نام پایگاه داده یعنی <code dir="ltr">shop_fastapi</code> است. تغییر URL در این فایل، اتصال خود برنامه یا مهاجرت‌ها را تغییر نمی‌دهد.</p>
+<p class="notice"><strong>این رمز فقط برای تمرین محلی است.</strong> فایل <code dir="ltr">.env</code> در نمونه‌ها از Git کنار گذاشته شده است. در پروژهٔ خودت هم آن را به <code dir="ltr">.gitignore</code> اضافه کن و در <code dir="ltr">.env.example</code> فقط مقادیر نمونه بگذار. متغیرهای فایل به فرایند Neovim و برنامه‌های فرزندش می‌رسند. فقط فایل مورداعتماد را بارگذاری کن.</p>
+<h3>۲. Neovim را با متغیرهای پروژه باز کن</h3>
+<p>این فرمان را در ترمینال و از همان پوشه اجرا کن. برای این روش نیازی به ثبت دستی اتصال با <kbd dir="ltr">Space Ba</kbd> نیست. هر بار که مقادیر فایل را تغییر دادی، کارها را متوقف کن، تغییرهای باز را ذخیره کن و Neovim را با همین فرمان دوباره باز کن.</p>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">uv run --no-project --env-file .env -- nvim app/main.py</pre></div>
+<p>داخل Neovim با <code dir="ltr">:echo $DBUI_NAME</code> باید <code dir="ltr">shop_fastapi</code> ببینی. برای بررسی وجود آدرس بدون نمایش رمز، <code dir="ltr">:echo !empty($DBUI_URL)</code> را اجرا کن. پاسخ باید <code dir="ltr">1</code> باشد. با <kbd dir="ltr">Space Bb</kbd> پنل را باز کن.</p>
+<h3>۳. تفاوت اجرای برنامه با اجرای ویرایشگر را ببین</h3>
+<p>در خط ۲۲ فایل <code dir="ltr">app/main.py</code> عبارت <code dir="ltr">os.getenv("SHOP_LABEL", "local")</code> را پیدا کن. اگر متغیر وجود نداشته باشد، پایتون مقدار دوم را برمی‌گرداند. در این پروژه <code dir="ltr">SHOP_LABEL=workshop</code> روی پاسخ <code dir="ltr">GET /health</code> اثر دارد. وقتی از فرمان <code dir="ltr">uv run</code> بالا استفاده کردی، برنامه مقدار را از Neovim به ارث می‌برد. با خاموش کردن <kbd dir="ltr">Space oe</kbd> مقدار به‌ارث‌رسیده پاک نمی‌شود.</p>
+<p>برای آزمون جداگانهٔ <kbd dir="ltr">Space oe</kbd>، از یک ترمینال تازه و بدون متغیرهای قبلی در پوشهٔ پروژه شروع کن. سرور قبلی را با <kbd dir="ltr">Space ot</kbd>، انتخاب کار، <kbd dir="ltr">Enter</kbd> و <code dir="ltr">Stop</code> ببند.</p>
+<ol>
+<li>این بار با <code dir="ltr">nvim app/main.py</code> ویرایشگر را معمولی باز کن. در فایل کد <kbd dir="ltr">Space oe</kbd> را یک بار بزن. پیام <code dir="ltr">Enabled</code> و مسیر فایل را بررسی کن.</li>
+<li>با <kbd dir="ltr">Space PU</kbd> سرویس را راه بینداز. مقدار قبلی را با <kbd dir="ltr">Ctrl+u</kbd> پاک کن و <code dir="ltr">app.main:app</code> را وارد کن.</li>
+<li>با <code dir="ltr">:e +2 requests.http</code> به درخواست سلامت برو و <kbd dir="ltr">Space Hs</kbd> را بزن. در پاسخ، <code dir="ltr">label</code> باید <code dir="ltr">workshop</code> باشد.</li>
+<li>سرور را متوقف کن، به فایل کد برگرد و <kbd dir="ltr">Space oe</kbd> را دوباره بزن. بعد از پیام <code dir="ltr">Disabled</code> سرویس را از نو اجرا کن. اگر متغیر را از جای دیگری نگرفته باشد، این بار <code dir="ltr">local</code> می‌بینی.</li>
+</ol>
+<p>این کلید فقط برای کارهای بعدی پایتون و دات‌نت در همان پوشه و نشست است. روی فرایند در حال اجرا یا پنل Dadbod اثری ندارد. برای تمرین پایگاه داده از فرمان مرحلهٔ ۲ استفاده کن. برای این کلید در هر خط فایل یک مقدار ساده بنویس. عبارت‌های شل و ارجاع به متغیرهای دیگر را به کار نبر.</p>
+<p><strong>اگر پنل خالی است</strong>، <code dir="ltr">:pwd</code> و مسیر <code dir="ltr">.env</code> را بررسی کن. اگر قبلاً در ترمینال از <code dir="ltr">export</code> استفاده کردی و هنوز نام قبلی را می‌بینی، در همان ترمینال <code dir="ltr">unset DBUI_NAME DBUI_URL SHOP_LABEL</code> را اجرا کن و دوباره با فرمان بالا وارد شو. اگر نام اتصال هست ولی ارتباط برقرار نمی‌شود، در پوشهٔ <code dir="ltr">examples</code> وضعیت <code dir="ltr">docker compose ps</code> و نصب <code dir="ltr">psql</code> را بررسی کن.</p>
 </section>
 <section id="database"><h2><span>۰۸</span><a href="#database">اتصال به پایگاه داده و مدیریت مهاجرت‌ها</a></h2>
-<p>با <kbd dir="ltr">Space Bb</kbd> پنل Dadbod را باز یا بسته کن، با <kbd dir="ltr">Space Ba</kbd> اتصال جدید بساز و با <kbd dir="ltr">Space Bf</kbd> بافر SQL فعلی را در پنل پیدا کن. تکمیل خودکار SQL با nvim-cmp انجام می‌شود. Dadbod برای هر پایگاه داده به ابزار خط فرمان همان پایگاه داده نیاز دارد. ابزارهای SQLite و PostgreSQL روی این سیستم نصب شده‌اند. برای MySQL به یک ابزار سازگار نیاز داری. اطلاعات ورود را بیرون از مخزن نگه دار. برای آزمایش محلی و موقت، دستور <code dir="ltr">:DB sqlite: select 7 * 6 as answer</code> را اجرا کن.</p><ul><li>با <kbd dir="ltr">Space PM</kbd> منوی Alembic را در پروژهٔ پایتون باز کن. می‌توانی نسخهٔ فعلی و تاریخچه را ببینی، یک فایل مهاجرت به‌صورت خودکار بسازی یا پایگاه داده را تا آخرین نسخه ارتقا بدهی. Alembic باید در محیط پروژه نصب و تنظیم شده باشد.</li><li>با <kbd dir="ltr">Space CM</kbd> منوی EF Core را در پروژهٔ انتخاب‌شده باز کن. این منو فهرست مهاجرت‌ها، افزودن مهاجرت و به‌روزرسانی پایگاه داده را در اختیارت می‌گذارد. برای استفاده از آن باید دستور <code dir="ltr">dotnet ef</code> در پروژه یا به‌صورت سراسری در دسترس باشد.</li><li>قبل از اعمال تغییرات، فایل‌های مهاجرت تولیدشده و پایگاه دادهٔ مقصد را بررسی کن. منوها قبل از به‌روزرسانی پایگاه داده از تو تأیید می‌گیرند.</li></ul>
+<p>اگر پیام <code dir="ltr">No connections</code> را می‌بینی، اول <a href="#tasks" class="lesson">مراحل اجرای Neovim با فایل .env</a> را انجام بده. پس از آماده‌سازی اولیهٔ پروژه، برای روشن کردن PostgreSQL در ترمینال دستورهای زیر را اجرا کن.</p>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">cd ~/Projects/nvim-test/examples
+docker compose up -d --wait postgres</pre></div>
+<p>برای خواندن جدول فقط PostgreSQL باید روشن باشد. اگر قبلاً درخواست <code dir="ltr">PUT /items/1</code> را با مقدار ۳ فرستاده‌ای، باید ردیف <code dir="ltr">1 | Pen | 3</code> را ببینی. جدول خالی هم پیش از اولین درخواست طبیعی است.</p>
+<h3>۱. اتصال و جدول را پیدا کن</h3>
+<p><kbd dir="ltr">Esc</kbd> و سپس <kbd dir="ltr">Space Bb</kbd> را بزن. با <kbd dir="ltr">j</kbd> و <kbd dir="ltr">k</kbd> حرکت کن. روی <code dir="ltr">shop_fastapi</code> و سپس روی <code dir="ltr">New query</code> کلید <kbd dir="ltr">Enter</kbd> را بزن. به پنجرهٔ SQL می‌روی. برای باز کردن جدول آماده هم می‌توانی این مسیر را در پنل دنبال کنی.</p>
+<div class="snippet" dir="ltr"><div class="tools">Dadbod<button class="copy">کپی</button></div><pre dir="ltr">shop_fastapi → Schemas → public → inventory → List</pre></div>
+<p>گزینهٔ <code dir="ltr">List</code> متن یک کوئری آماده را باز می‌کند. در پنجرهٔ SQL با <kbd dir="ltr">Space S</kbd> آن را اجرا کن. <code dir="ltr">Columns</code> ستون‌ها را نشان می‌دهد. برای برگشت به پنل از <kbd dir="ltr">Ctrl+w w</kbd> و برای پیدا کردن کوئری فعلی در درخت از <kbd dir="ltr">Space Bf</kbd> استفاده کن.</p>
+<h3>۲. اولین کوئری را بنویس و اجرا کن</h3>
+<p>در بافر خالی <code dir="ltr">New query</code> کلید <kbd dir="ltr">i</kbd> را بزن و سه خط زیر را جای‌گذاری کن. در این پنجره فقط SQL بنویس. نشانی اتصال و دستور <code dir="ltr">:DB</code> را اینجا وارد نکن.</p>
+<div class="snippet" dir="ltr"><div class="tools">SQL<button class="copy">کپی</button></div><pre dir="ltr">SELECT current_database();
+SELECT id, name, quantity FROM inventory ORDER BY id;
+SELECT COUNT(*) AS total FROM inventory;</pre></div>
+<ol>
+<li><strong>اجرای همهٔ خط‌ها.</strong> <kbd dir="ltr">Esc</kbd> را بزن، بعد <kbd dir="ltr">Space</kbd> را رها کن و <kbd dir="ltr">Shift+s</kbd> را بزن. این همان <kbd dir="ltr">Space S</kbd> با حرف بزرگ است. در پنجرهٔ خروجی نام بانک، ردیف‌ها و تعداد کل را بررسی کن.</li>
+<li><strong>اجرای یک خط.</strong> اگر نشانگر در نتیجه است، با <kbd dir="ltr">Ctrl+w w</kbd> به SQL برگرد. برای رفتن به خط سوم <kbd dir="ltr">3G</kbd> را بزن. با <kbd dir="ltr">V</kbd> خط را انتخاب کن و همان‌طور که انتخاب فعال است <kbd dir="ltr">Space S</kbd> بزن. فقط <code dir="ltr">total</code> را می‌بینی. با یک رکورد، مقدار آن ۱ است.</li>
+<li><strong>اجرای چند خط.</strong> روی خط اول <kbd dir="ltr">V</kbd> و سپس <kbd dir="ltr">j</kbd> را بزن. حالا با <kbd dir="ltr">Space S</kbd> فقط دو دستور اول اجرا می‌شوند. برای یک دستور چندخطی همهٔ خط‌ها تا علامت <code dir="ltr">;</code> را انتخاب کن.</li>
+</ol>
+<h3>۳. کوئری را ذخیره کن</h3>
+<p class="notice"><strong>ذخیره ممکن است همهٔ دستورهای بافر را اجرا کند.</strong> در تنظیمات فعلی <code dir="ltr">:w</code> همهٔ دستورهای بافر را اجرا می‌کند و <kbd dir="ltr">Space W</kbd> هم هنگام نوشتن فایل می‌تواند کوئری را اجرا کند. قبل از ذخیره همهٔ خط‌ها را بررسی کن، حتی اگر قبلاً فقط یک خط را انتخاب کرده بودی. این تمرین‌ها فقط داده می‌خوانند.</p>
+<p>در پنجرهٔ SQL، <kbd dir="ltr">Space W</kbd> را با حرف بزرگ بزن. در <code dir="ltr">Save as</code> نام <code dir="ltr">inventory_report.sql</code> را وارد کن و <kbd dir="ltr">Enter</kbd> بزن. برای باز کردن دوباره، در پنل همان اتصال به <code dir="ltr">Saved queries</code> برو. اگر کوئری پارامتر داشته باشد، بعد از اولین اجرا با <kbd dir="ltr">Space E</kbd> می‌توانی مقدارهای آن را ویرایش کنی.</p>
+<h3>۴. مقدار موجودی را با پاسخ API مقایسه کن</h3>
+<p>در یک <code dir="ltr">New query</code> دیگر، دستور زیر را وارد کن و <kbd dir="ltr">Esc</kbd> و <kbd dir="ltr">Space S</kbd> را بزن. اینجا <code dir="ltr">stock</code> در خروجی محاسبه می‌شود و ستون جداگانه‌ای در جدول نیست.</p>
+<div class="snippet" dir="ltr"><div class="tools">SQL<button class="copy">کپی</button></div><pre dir="ltr">SELECT id, name, quantity,
+       CASE
+           WHEN quantity = 0 THEN &#x27;empty&#x27;
+           WHEN quantity &lt; 5 THEN &#x27;low&#x27;
+           ELSE &#x27;ready&#x27;
+       END AS stock
+FROM inventory
+ORDER BY id;</pre></div>
+<p>برای مقدار ۳ باید <code dir="ltr">low</code> ببینی. اگر سرویس روشن است، در <code dir="ltr">requests.http</code> مقدار خط ۸ را به ۱۰ تغییر بده، ذخیره کن و روی خط ۵ <kbd dir="ltr">Space Hs</kbd> را بزن. پس از پاسخ ۲۰۰، کوئری را دوباره اجرا کن. این بار <code dir="ltr">ready</code> می‌بینی. مقدار را به ۳ برگردان و دوباره درخواست را بفرست تا تست‌های بعدی از همان داده شروع شوند.</p>
+<h3>۵. شناسهٔ کالا را بدون تغییر متن کوئری عوض کن</h3>
+<p>در یک <code dir="ltr">New query</code> تازه، دستور زیر را وارد کن. ورودی این مثال فقط عدد است.</p>
+<div class="snippet" dir="ltr"><div class="tools">SQL<button class="copy">کپی</button></div><pre dir="ltr">SELECT name FROM inventory WHERE id = :item_id;</pre></div>
+<p>با <kbd dir="ltr">Space S</kbd> اجرا کن. در درخواست مقدار <code dir="ltr">:item_id</code> عدد <code dir="ltr">1</code> را بده و <kbd dir="ltr">Enter</kbd> بزن. بعد از اجرای درخواست‌های نمونه نام <code dir="ltr">Pen</code> را می‌بینی. به SQL برگرد، <kbd dir="ltr">Space E</kbd> را بزن و <code dir="ltr">Edit</code> را انتخاب کن. با <kbd dir="ltr">Ctrl+u</kbd> مقدار قبلی را پاک کن، عدد <code dir="ltr">2</code> را وارد کن و <kbd dir="ltr">Enter</kbd> بزن. دوباره <kbd dir="ltr">Space S</kbd> را بزن. اگر رکورد ۲ در تمرین قبلی حذف شده باشد، نتیجهٔ خالی درست است.</p>
+<p>اگر <kbd dir="ltr">Space S</kbd> کار نکرد، با <code dir="ltr">:set ft?</code> بررسی کن که در بافر <code dir="ltr">sql</code> هستی. با <code dir="ltr">:verbose nmap &lt;Space&gt;S</code> نگاشت را ببین. یک فایل معمولی SQL ممکن است اتصال فعال نداشته باشد. از <code dir="ltr">New query</code> همان بانک استفاده کن.</p>
+<h3>اتصال دستی و مهاجرت‌ها</h3>
+<p>برای اتصال موقت از روش بالا استفاده کن. اگر اتصال دائمی می‌خواهی، <kbd dir="ltr">Space Ba</kbd> را بزن، ابتدا آدرس و سپس نام اتصال را وارد کن. این روش آدرس و رمز داخل آن را در <code dir="ltr">~/.local/share/db_ui/connections.json</code> ذخیره می‌کند. با <kbd dir="ltr">?</kbd> در پنل، راهنمای کلیدها را ببین. برای تکمیل SQL از <kbd dir="ltr">Ctrl+Space</kbd> در حالت درج استفاده کن. Dadbod برای PostgreSQL به <code dir="ltr">psql</code> نیاز دارد.</p>
+<ul><li>با <kbd dir="ltr">Space PM</kbd> منوی Alembic را در پروژهٔ پایتون باز کن. می‌توانی نسخهٔ فعلی و تاریخچه را ببینی، یک فایل مهاجرت به‌صورت خودکار بسازی یا پایگاه داده را تا آخرین نسخه ارتقا بدهی. Alembic باید در محیط پروژه نصب و تنظیم شده باشد.</li><li>با <kbd dir="ltr">Space CM</kbd> منوی EF Core را در پروژهٔ انتخاب‌شده باز کن. این منو فهرست مهاجرت‌ها، افزودن مهاجرت و به‌روزرسانی پایگاه داده را در اختیارت می‌گذارد. برای استفاده از آن باید دستور <code dir="ltr">dotnet ef</code> در پروژه یا به‌صورت سراسری در دسترس باشد.</li><li>قبل از اعمال تغییرات، فایل‌های مهاجرت تولیدشده و پایگاه دادهٔ مقصد را بررسی کن. منوها قبل از به‌روزرسانی پایگاه داده از تو تأیید می‌گیرند.</li></ul>
 </section>
 <section id="maintenance"><h2><span>۰۹</span><a href="#maintenance">بررسی و نگهداری تنظیمات</a></h2>
 <p>با <code dir="ltr">:checkhealth vim.lsp</code> سرورهای متصل را بررسی کن. با <code dir="ltr">:ConformInfo</code> قالب‌بندها، با <code dir="ltr">:Mason</code> ابزارها و با <code dir="ltr">:Lazy profile</code> زمان بارگذاری افزونه‌ها را ببین. سرورهای Prisma، Svelte، GraphQL، Helm و Ansible از فهرست نصب خودکار حذف شده‌اند. نسخه‌های نصب‌شده روی سیستم حفظ شده‌اند. برای برگرداندن هرکدام به فهرست نصب خودکار، فایل <code dir="ltr">lua/mohsen/plugins/lsp/mason.lua</code> را ویرایش کن.</p><p>برای بازیابی نسخه‌های ثبت‌شدهٔ افزونه‌ها روی سیستم جدید از <code dir="ltr">:Lazy restore</code> استفاده کن. اگر می‌خواهی همهٔ تنظیمات به وضعیت قبلی برگردند، پوشهٔ پشتیبان را همراه فایل <code dir="ltr">lazy-lock.json</code> همان نسخه بازیابی کن و Neovim را دوباره باز کن.</p>
@@ -196,7 +263,7 @@ function filter(){
    chapters.forEach((s,i)=>{
      if(matches(s.querySelector('h2').textContent,q))return;
      if(!matches(s.textContent,q)){hide(s);hide(links[i]);return}
-     s.querySelectorAll('li,p,tr:not(:has(th)),.snippet,table').forEach(e=>{if(!matches(e.textContent,q))hide(e)})
+     s.querySelectorAll('li,p,h3,tr:not(:has(th)),.snippet,table').forEach(e=>{if(!matches(e.textContent,q))hide(e)})
    });
    const nodes=[], walk=document.createTreeWalker($('main'),NodeFilter.SHOW_TEXT);
    while(walk.nextNode())if(!walk.currentNode.parentElement.closest('button,[hidden],#none,.toplink'))nodes.push(walk.currentNode);
@@ -223,11 +290,11 @@ $('#print').onclick=()=>window.print();
 window.onbeforeprint=reset;
 window.onafterprint=()=>{if(search.value)filter()};
 window.addEventListener('scroll',track,{passive:true});track();
-$('.copy').onclick=async function(){
- const pre=$('pre'), label=this.textContent;
+all('.copy').forEach(button=>button.onclick=async function(){
+ const pre=this.closest('.snippet').querySelector('pre'), label=this.textContent;
  try{await navigator.clipboard.writeText(pre.textContent);this.textContent=fa?'کپی شد':'Copied'}
  catch{const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r);this.textContent=fa?'متن انتخاب شد':'Selected'}
  setTimeout(()=>this.textContent=label,1700)
-};
+});
 </script>
 </body></html>
