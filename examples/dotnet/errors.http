@@ -1,0 +1,26 @@
+### Expect 200 low
+PUT http://127.0.0.1:5180/items/1
+Content-Type: application/json
+
+{"name":"Pen","quantity":3}
+
+### Expect 409
+POST http://127.0.0.1:5180/items/1
+Content-Type: application/json
+
+{"name":"Pen","quantity":3}
+
+### Expect 422
+PUT http://127.0.0.1:5180/items/1
+Content-Type: application/json
+
+{"name":"Pen","quantity":-1}
+
+### Expect 200 low
+GET http://127.0.0.1:5180/items/1
+
+### Expect 204
+DELETE http://127.0.0.1:5180/items/2
+
+### Expect 404
+GET http://127.0.0.1:5180/items/2

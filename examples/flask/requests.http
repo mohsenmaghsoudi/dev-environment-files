@@ -1,0 +1,32 @@
+### Expect 200
+GET http://127.0.0.1:5000/health
+
+### Expect 200 low
+PUT http://127.0.0.1:5000/items/1
+Content-Type: application/json
+
+{"name":"Pen","quantity":3}
+
+### Expect 200 low
+GET http://127.0.0.1:5000/items/1
+
+### Expect 204
+DELETE http://127.0.0.1:5000/items/2
+
+### Expect 201 empty
+POST http://127.0.0.1:5000/items/2
+Content-Type: application/json
+
+{"name":"Pen","quantity":0}
+
+### Expect 200 ready
+PUT http://127.0.0.1:5000/items/2
+Content-Type: application/json
+
+{"name":"Pen","quantity":5}
+
+### Expect 200 ready
+GET http://127.0.0.1:5000/items/2
+
+### Expect 204
+DELETE http://127.0.0.1:5000/items/2

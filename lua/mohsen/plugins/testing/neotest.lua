@@ -140,14 +140,25 @@ return {
 					go_test_args = { "-v", "-count=1", "-timeout=60s" },
 					-- Debug via dap-go, with the same delve options as dap.lua
 					dap_mode = "dap-go",
-					dap_go_opts = function()
-						return util.go_opts()
-					end,
+					dap_go_opts = util.go_opts(),
 				})
 			end)
 
 			add("neotest-vstest", function()
-				return require("neotest-vstest")
+				local vstest = require("neotest-vstest")
+				local files = require("neotest.lib").files
+				local other_root = files.match_root_pattern("go.mod", "pyproject.toml")
+				local dotnet_root = files.match_root_pattern("*.sln", "*.slnx", "*.csproj", "*.fsproj")
+				-- VSTest falls back to the entire Git tree, which can steal
+				-- directory runs (Space Ta) from nested Go and Python projects.
+				return vim.tbl_extend("force", vstest, {
+					root = function(path)
+						if other_root(path) and not dotnet_root(path) then
+							return nil
+						end
+						return vstest.root(path)
+					end,
+				})
 			end)
 
 			add("neotest-python", function()

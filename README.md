@@ -2,6 +2,8 @@
 
 Open this guide with `:BackendGuide`. Start Neovim in the project or solution directory. Press **Space** in normal mode and pause to see available shortcuts. Keys are case-sensitive. For example, `Space PF` means Space, uppercase P, uppercase F.
 
+The [Persian PostgreSQL workshop](docs/backend-lab-fa.html) includes four runnable apps, numbered source lines, Kulala requests and a shortcut checklist. See [examples](examples/README.md) for the automated checks.
+
 ## 1. Find your files and settings
 
 - `lua/mohsen/core/` contains general options, keymaps and automatic commands. Persistent undo keeps edit history after reopening a file. It is disabled for files named `.env` and `.env.*`.
@@ -34,7 +36,7 @@ GET http://127.0.0.1:8000/docs
 GET http://127.0.0.1:5000/
 ```
 
-Put the cursor inside a request and press `Space Hs` to send it. Use `Space Hr` to repeat the previous request, `Space Hq` to close the response and `Space Ha` to send every request in the file. Check the target and any write operations before sending a collection.
+Put the cursor inside a request and press `Space Hs` to send it. Use `Space Hr` to repeat the previous request, `Space Hq` to close the response and `Space Ha` to send every request in the file. In Kulala 5.3.4, running `Space Hq` from the saved HTTP buffer also closes that buffer. Reopen it with `:e requests.http`. Check the target and any write operations before sending a collection.
 
 Kulala is pinned to 5.3.4 for its curl-based implementation. The H group keeps `Space R` available for your existing substitute-to-end-of-line action.
 
