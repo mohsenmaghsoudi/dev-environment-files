@@ -9,22 +9,47 @@ local function is_project(name)
   return name:match("%.[cf]sproj$") ~= nil
 end
 
-local function root()
-  return vim.fs.root(0, is_solution)
-    or vim.fs.root(0, ".git")
-    or vim.fs.root(0, is_project)
+local function root(source)
+  source = source or 0
+  return vim.fs.root(source, is_solution)
+    or vim.fs.root(source, ".git")
+    or vim.fs.root(source, is_project)
     or vim.fn.getcwd()
 end
 
-function M.project()
-  local project = selected[root()]
+local function projects_in(dir, recursive)
+  local paths = {}
+  local ignore = { "bin", "obj", ".git", "node_modules", ".venv", "venv" }
+  for name, kind in
+    vim.fs.dir(dir, {
+      depth = recursive and math.huge or 1,
+      skip = function(path)
+        return not vim.tbl_contains(ignore, vim.fs.basename(path))
+      end,
+    })
+  do
+    if kind == "file" and is_project(name) then
+      table.insert(paths, vim.fs.joinpath(dir, name))
+    end
+  end
+  table.sort(paths)
+  return paths
+end
+
+local function current_projects()
+  local dir = vim.fs.root(0, is_project)
+  return dir and projects_in(dir, false) or {}
+end
+
+function M.startup(source)
+  local project = selected[root(source)]
   if project and vim.fn.filereadable(project) == 1 then
     return project
   end
-  return vim.fs.find(
-    is_project,
-    { path = vim.fs.dirname(vim.api.nvim_buf_get_name(0)), upward = true, type = "file" }
-  )[1]
+end
+
+function M.project()
+  return M.startup() or current_projects()[1]
 end
 
 function M.directory()
@@ -32,30 +57,37 @@ function M.directory()
   return project and vim.fs.dirname(project) or root()
 end
 
-function M.select()
+local function choose_project(prompt, callback)
   local base = root()
-  local projects = vim.fs.find(is_project, {
-    path = base,
-    type = "file",
-    limit = math.huge,
-    skip = function(dir)
-      return vim.tbl_contains({ "bin", "obj", ".git", "node_modules", ".venv" }, vim.fs.basename(dir))
-    end,
-  })
+  local projects = projects_in(base, true)
   if #projects == 0 then
     return vim.notify("No .NET projects under " .. base, vim.log.levels.WARN)
   end
-  table.sort(projects)
+  if #projects == 1 then
+    return callback(projects[1], base)
+  end
   vim.ui.select(projects, {
-    prompt = "Startup project",
+    prompt = prompt,
     format_item = function(path)
       return vim.fs.relpath(base, path)
     end,
   }, function(project)
     if project then
-      selected[base] = project
-      vim.notify("Startup project: " .. project)
+      callback(project, base)
     end
+  end)
+end
+
+function M.select()
+  choose_project("Startup project", function(project, base)
+    selected[base] = project
+    vim.notify("Startup project: " .. project)
+  end)
+end
+
+function M.migrations()
+  choose_project("EF Core target project", function(project)
+    require("mohsen.utils.tasks").migrations("ef", project)
   end)
 end
 
@@ -78,24 +110,37 @@ function M.run(action)
 end
 
 function M.packages()
-  local project = M.project()
-  if not project then
-    return vim.notify("Select a startup project with <Space>Cp first")
+  local projects = current_projects()
+  if #projects == 0 then
+    return vim.notify("No project above this file", vim.log.levels.WARN)
   end
-  vim.ui.select({ "list", "add", "remove" }, { prompt = "NuGet packages" }, function(action)
-    if not action then
+  local function manage(project)
+    if not project then
       return
     end
-    local cmd = { "dotnet", action, project, "package" }
-    if action ~= "list" then
-      local name = vim.trim(vim.fn.input("Package ID: "))
-      if not name:match("^[%w_][%w_.%-]*$") then
-        return
+    vim.ui.select(
+      { "list", "add", "remove" },
+      { prompt = "NuGet: " .. vim.fn.fnamemodify(project, ":.") },
+      function(action)
+        if not action then
+          return
+        end
+        local cmd = { "dotnet", action, project, "package" }
+        if action ~= "list" then
+          local name = vim.trim(vim.fn.input("Package ID: "))
+          if not name:match("^[%w_][%w_.%-]*$") then
+            return
+          end
+          table.insert(cmd, name)
+        end
+        require("mohsen.utils.tasks").start(cmd, vim.fs.dirname(project))
       end
-      table.insert(cmd, name)
-    end
-    require("mohsen.utils.tasks").start(cmd, vim.fs.dirname(project))
-  end)
+    )
+  end
+  if #projects == 1 then
+    return manage(projects[1])
+  end
+  vim.ui.select(projects, { prompt = "NuGet target", format_item = vim.fs.basename }, manage)
 end
 
 -- Read only Project profiles. IIS Express and Docker profiles have different launchers.
@@ -138,6 +183,7 @@ function M.profile(build)
         return build(cwd, project)
       end,
       cwd = work,
+      _project_root = cwd,
       env = env,
       console = "integratedTerminal",
       args = require("dap.utils").splitstr(profile.commandLineArgs or ""),

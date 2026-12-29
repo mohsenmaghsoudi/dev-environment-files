@@ -57,9 +57,35 @@ nvim app/main.py
 
 **Check the result** — Press `Space PU`, clear the prompt with `Ctrl+u`, enter `app.main:app` and press Enter. In the code window run `:e +2 requests.http` and press `Space Hs`. The label should be `workshop` with the template or `terminal` with the exports above. All four APIs return the database name and label. With neither source, the label defaults to `local`. If you already have a Go file from an older copy, add `SHOP_LABEL=workshop` to `go/.env` if missing.
 
-- The toggle applies per project for this session. File values override matching exports for new launches. Other exports remain available. Stop the service with `Space ot` → Enter → Stop, then use its launch key again. For Go without the file, use `:GoStop`.
+- The toggle applies per project for this session. File values override matching exports for new launches. Other exports remain available. Stop the service with `Space ot` → Enter → Stop, then use its launch key again. This works for Go with the toggle on or off.
 - `DBUI_NAME` and `DBUI_URL` configure Dadbod. The apps and migrations have their own connections. Reopen `Space Bb` from the source file after edits. Choose the entry ending in `(.env)` if both connections appear. Existing SQL buffers keep their original connection.
 - `:echo $DBUI_NAME` only shows the inherited name. Changing exports requires reopening Neovim from that terminal. Use `unset SHOP_LABEL DBUI_NAME DBUI_URL` there to clear them.
+
+## Switch between Go programs
+
+From the examples directory, open this small command-line project. It needs no database.
+
+```sh
+cd go-multi
+test -e .env || cp .env.example .env
+nvim cmd/api/main.go
+```
+
+1. Press `Space oe` once. Press `Space Gp` and choose `./cmd/worker`.
+2. Press `Space Gr`. Expect `worker workshop`. Return with `Ctrl+w w` and use `Space Gb` to build the same program.
+3. Return to the source file. Pick `./cmd/api` with `Space Gp` and run again. Expect `api workshop`. The selection lasts for this module and session. The inventory API in `go/` has only one main package, so it starts directly.
+
+## Check .NET project selection
+
+1. From `examples/dotnet`, open `nvim Shop/Program.cs`. Select `Shop/Shop.csproj` with `Space Cp` and enable `Shop/.env` with `Space oe` if needed.
+2. Run `:e Shop.Tests/InventoryTests.cs`, press `Space Cn` and check for `Shop.Tests.csproj` before choosing **list**. Return to the code window. `Space Cr` still launches Shop.
+3. For migrations press `Space CM`, choose `Shop/Shop.csproj` and select **migrations list**. This leaves the startup choice intact.
+
+## Test and debug
+
+In any API project, enable the file in the source window, open a test and press `Space Tt` or `Space Ta`. For .NET use the startup selection above. An enabled test project file takes priority. VSTest uses Python 3 to prepare a temporary settings file. Microsoft.Testing.Platform has independent settings.
+
+Stop the server before debugging. Press F5 in the application source, select the API profile, then send the first request in `requests.http` with `Space Hs`. Expect `workshop` with the template. Stop debugging, turn off `Space oe` and launch again to see the inherited label or `local`. Explicit profile variables win. For Go, use `Space Tt` to check pass or fail after debugging a test. The adapter can display a debug run as skipped.
 
 ## Try another language
 
@@ -76,7 +102,7 @@ SHOP_LABEL=terminal nvim main.js
 3. Return to the source file, press `Space oe` again and rerun. Expect `terminal`. The program reads `process.env.SHOP_LABEL` and defaults to `local`.
 4. In any other project, put a trusted `.env` at the project root and substitute the command you normally use, such as `cargo run` or `php index.php`. Check the directory in the prompt. Only run trusted commands.
 
-Each API demonstrates the same setting. See `fastapi/app/main.py:22`, `flask/app.py:14`, `go/main.go:54` and `dotnet/Shop/Program.cs:14`. Use `Space ox` → `printenv SHOP_LABEL` to check this non-secret variable before starting a server. `Space os`, regular terminals, Neotest, debuggers and Kulala have separate environment handling. Kulala reads the response from the running app.
+Each API demonstrates the same setting. See `fastapi/app/main.py:22`, `flask/app.py:14`, `go/main.go:54` and `dotnet/Shop/Program.cs:14`. Use `Space ox` → `printenv SHOP_LABEL` to check this non-secret variable before starting a server. `Space os`, regular terminals and Kulala have separate environment handling. Kulala reads the response from the running app.
 
 ## Query PostgreSQL in Dadbod
 

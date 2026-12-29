@@ -112,6 +112,8 @@ return {
 		},
 		config = function()
 			local util = require("mohsen.dap_util")
+			local test_env = require("mohsen.utils.test_env")
+			local python = require("mohsen.utils.python")
 
 			-- C#: must be set before require("neotest-vstest")
 			vim.g.neotest_vstest = {
@@ -132,7 +134,7 @@ return {
 			end
 
 			add("neotest-golang", function()
-				return require("neotest-golang")({
+				local go = require("neotest-golang")({
 					-- gotestsum gives nicer output; falls back to plain go test
 					-- (install: go install gotest.tools/gotestsum@latest)
 					runner = vim.fn.executable("gotestsum") == 1 and "gotestsum" or "go",
@@ -142,6 +144,7 @@ return {
 					dap_mode = "dap-go",
 					dap_go_opts = util.go_opts(),
 				})
+				return test_env.with_env(go, require("mohsen.utils.go").root)
 			end)
 
 			add("neotest-vstest", function()
@@ -151,22 +154,25 @@ return {
 				local dotnet_root = files.match_root_pattern("*.sln", "*.slnx", "*.csproj", "*.fsproj")
 				-- VSTest falls back to the entire Git tree, which can steal
 				-- directory runs (Space Ta) from nested Go and Python projects.
-				return vim.tbl_extend("force", vstest, {
+				return test_env.vstest(vim.tbl_extend("force", vstest, {
 					root = function(path)
-						if other_root(path) and not dotnet_root(path) then
+						if (other_root(path) or python.project_root(path)) and not dotnet_root(path) then
 							return nil
 						end
 						return vstest.root(path)
 					end,
-				})
+				}))
 			end)
 
 			add("neotest-python", function()
-				return require("neotest-python")({
+				-- The adapter also calls base.get_root during discovery and execution.
+				require("neotest-python.base").get_root = python.project_root
+				local adapter = require("neotest-python")({
 					runner = "pytest",
 					python = util.python_for_tests,
 					dap = { justMyCode = false },
 				})
+				return test_env.with_env(adapter, python.root)
 			end)
 
 			require("neotest").setup({

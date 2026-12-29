@@ -2,7 +2,7 @@
 local ft = vim.bo.filetype
 local languages = {
   python = "Pe Pv Pr Pi PF PU Po Pf Pt Pa Pn PC PM Pm Pc",
-  go = "Gr Gb Gv Gg Gt GT Gc GC Ga Gf Ge GI Gi Gm GM Gw Gax Gaj Gad Grt Gl Gd Gh GR Go GL",
+  go = "Gp Gr Gb Gv Gg Gt GT Gc GC Ga Gf Ge GI Gi Gm GM Gw Gax Gaj Gad Grt Gl Gd Gh GR Go GL",
   cs = "Cp Cr Cw CB Cn CM Ch CL Cf Ci Cs Cl Co Cb",
 }
 local leader = [[

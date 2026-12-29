@@ -36,6 +36,7 @@ return {
       local dap = require("dap")
       local dapui = require("dapui")
       local util = require("mohsen.dap_util")
+      dap.listeners.on_config["mohsen.project_env"] = require("mohsen.utils.env").debug_config
 
       -- ────────────────────────────────────────────────────────
       -- Breakpoint sign icons and colors

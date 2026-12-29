@@ -22,13 +22,13 @@ function M.run_command()
   end
 end
 
-function M.migrations(tool)
+function M.migrations(tool, project)
   local python = tool == "alembic"
   local py = require("mohsen.utils.python")
-  local cwd = python and py.root() or require("mohsen.utils.dotnet").directory()
+  local cwd = python and py.root() or vim.fs.dirname(project)
   local choices = python and { "current", "history", "revision --autogenerate", "upgrade head" }
     or { "migrations list", "migrations add", "database update" }
-  vim.ui.select(choices, { prompt = tool .. " in " .. cwd }, function(action)
+  vim.ui.select(choices, { prompt = tool .. " in " .. (project or cwd) }, function(action)
     if not action then
       return
     end
@@ -53,6 +53,9 @@ function M.migrations(tool)
       then
         return
       end
+    end
+    if project then
+      vim.list_extend(cmd, { "--project", project })
     end
     M.start(cmd, cwd)
   end)

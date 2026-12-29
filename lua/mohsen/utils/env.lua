@@ -8,7 +8,7 @@ function M.root()
   elseif ft == "cs" then
     return require("mohsen.utils.dotnet").directory()
   elseif vim.tbl_contains({ "go", "gomod", "gowork", "gotmpl" }, ft) then
-    return vim.fs.root(0, { "go.mod", "go.work" }) or vim.fn.getcwd()
+    return require("mohsen.utils.go").root()
   end
   -- A .NET solution often keeps requests.http alongside the project folder.
   if ft == "http" then
@@ -63,6 +63,36 @@ function M.toggle()
   vim.t.backend_root = root
   vim.notify((enabled[root] and "Enabled " or "Disabled ") .. path .. " for project runs and Dadbod")
   vim.api.nvim_exec_autocmds("User", { pattern = "ProjectEnvChanged", data = root })
+end
+
+-- Keep explicit launch profile values above .env, and leave attach sessions alone.
+function M.debug_config(config)
+  if config.request ~= "launch" then
+    return config
+  end
+  local cwd = type(config.cwd) == "string" and config.cwd:sub(1, 1) == "/" and config.cwd or nil
+  local project
+  if config.type == "python" or config.type == "debugpy" then
+    project = require("mohsen.utils.python").root(cwd)
+  elseif config.type == "go" then
+    local program = type(config.program) == "string" and config.program:sub(1, 1) == "/" and config.program
+    project = require("mohsen.utils.go").root(program or cwd)
+  elseif config.type == "coreclr" or config.type == "netcoredbg" then
+    project = config._project_root or cwd or require("mohsen.utils.dotnet").directory()
+  else
+    return config
+  end
+  local out = vim.tbl_extend("force", {}, config)
+  out._project_root = nil
+  if config.type == "python" or config.type == "debugpy" then
+    -- dap-python otherwise reads ./.env even when the toggle is off.
+    out.envFile = config.envFile or (vim.fn.has("win32") == 1 and "NUL" or "/dev/null")
+  end
+  local values = M.values(project)
+  if values and next(values) then
+    out.env = vim.tbl_extend("force", values, config.env or {})
+  end
+  return out
 end
 
 return M

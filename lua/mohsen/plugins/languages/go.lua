@@ -56,17 +56,10 @@ return {
           pcall(vim.lsp.inlay_hint.enable, true, { bufnr = bufnr })
 
           -- ── اجرا / ساخت ──
-          map("<leader>Gr", function()
-            local env = require("mohsen.utils.env")
-            local root = env.root()
-            if env.enabled(root) then
-              -- GoRun cannot set variables for an individual job.
-              require("mohsen.utils.tasks").start({ "go", "run", "." }, root)
-            else
-              vim.cmd.GoRun()
-            end
-          end, "Run")
-          map("<leader>Gb", "<cmd>GoBuild<cr>", "Build")
+          local go = require("mohsen.utils.go")
+          map("<leader>Gp", go.select, "Select startup package")
+          map("<leader>Gr", function() go.launch("run") end, "Run startup package")
+          map("<leader>Gb", function() go.launch("build") end, "Build startup package")
           map("<leader>Gv", "<cmd>GoVet<cr>",   "Vet")
           map("<leader>Gg", "<cmd>GoGenerate<cr>", "Generate")
 

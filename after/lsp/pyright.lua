@@ -5,6 +5,9 @@
 --  inlay hints عمداً تنظیم نشده (pyright پشتیبانی خوبی ندارد).
 -- ══════════════════════════════════════════════════════════════
 return {
+  root_dir = function(buf, on_dir)
+    on_dir(require("mohsen.utils.python").root(buf))
+  end,
   before_init = function(_, config)
     local python = require("mohsen.utils.python")
     local settings = config.settings.python

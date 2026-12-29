@@ -17,3 +17,5 @@ go/__debug_bin*
 .gocache/
 *.log
 bin?Debug/
+go-multi/api
+go-multi/worker

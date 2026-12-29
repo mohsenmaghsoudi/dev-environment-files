@@ -4,17 +4,21 @@ Open this guide with `:BackendGuide`. Start Neovim in the project or solution di
 
 The [Persian PostgreSQL workshop](docs/backend-lab-fa.html) includes four runnable apps, numbered source lines, Kulala requests and a shortcut checklist. See [examples](examples/README.md) for the automated checks.
 
-### What changed for project environments
+### Project selection and environments
 
-- Open Neovim normally. Exported variables work by default. `Space oe` now enables a trusted project file for Python commands, backend tasks, Go runs and Dadbod. You can switch back without reopening Neovim. Stop and relaunch an existing server to apply the change.
+- Pyright, the Python launcher and Neotest look for the closest Python project markers. In a repository with `backend/.venv` and `backend/app/main.py`, use `Space Pe` to check the interpreter. You can opt into stricter checking per project with `typeCheckingMode = "strict"` under `[tool.pyright]` in its `pyproject.toml`.
+- Use `Space Gp` to switch between Go programs. In .NET, startup, NuGet and EF Core have separate targets. Try the [two project selection exercises](examples/README.md#switch-between-go-programs).
+
+- Open Neovim normally. Exported variables work by default. `Space oe` now enables a trusted project file for Python commands, backend tasks, Go runs, Neotest, debugger launches and Dadbod. You can switch back without reopening Neovim. Stop and relaunch an existing server to apply the change.
 - `Space ox` runs a command with this choice in any language. The [JavaScript exercise](examples/README.md#try-another-language) demonstrates the switch. `Space os` keeps its usual shell behavior.
 - The [Persian guide](docs/neovim-fa.html#tasks) and [English guide](docs/neovim-en.html#tasks) explain both workflows. The [workshop](docs/backend-lab-fa.html#env) includes the updated templates and downloadable examples. All four APIs now show `SHOP_LABEL` in the `label` field of `GET /health`. If you have an older Go example, add `SHOP_LABEL=workshop` to `go/.env` if missing.
 - The API check verifies the inherited label and database name. The shortcut check includes `Space ox`. The debugger exercise follows the updated Go lines and gives Python's debugger time to finish pending requests before shutdown.
 
-To check the environment toggle, Dadbod refresh and command runner in temporary projects, run this from the configuration root. This check needs the configured Neovim plugins and does not require PostgreSQL.
+Run these checks from the configuration root with the configured plugins, Python 3 and Go. They use temporary projects to verify the environment switch, Dadbod, the command runner, Python roots, Go launches and .NET command targets. They need no database.
 
 ```sh
 nvim --headless -i NONE -n "+luafile tests/project_env.lua"
+nvim --headless -i NONE -n "+luafile tests/backend_projects.lua"
 ```
 
 ## 1. Find your files and settings
@@ -35,7 +39,7 @@ Use `Space ff` for files, `Space fs` for text search and `Space fo` for the Aeri
 2. The resolver checks the active project selection, then local `.venv/bin/python` and `venv/bin/python`, then an inherited virtual environment or Conda environment. Regular runs fall back to Python 3. Neotest retains its own fallback discovery for Poetry, Pipenv and uv. Pyright uses the project interpreter when available.
 3. Use `Space Pr` to run a file and `Space Pi` for a REPL. `Space Po` organizes imports and `Space Pf` applies Ruff fixes. Ruff still formats on save and reads project settings, including `pyproject.toml`.
 4. Press `Space PF` for Flask or `Space PU` for FastAPI through Uvicorn. Enter the import target, such as `app`, `app:create_app()` or `main:app`. The selection is remembered for that project during this session. Development runs reload on changes.
-5. For debugging, stop the development server first. Set a breakpoint with F9 and press F5. Choose **Flask** or **FastAPI (Uvicorn)**. Debug runs disable automatic reloading to keep breakpoints in one process. These profiles use dap-python’s project `.env` support.
+5. For debugging, stop the development server first. Set a breakpoint with F9 and press F5. Choose **Flask** or **FastAPI (Uvicorn)**. Debug runs disable automatic reloading to keep breakpoints in one process. Enable the project file with `Space oe` before starting a new debug session.
 6. Jinja highlighting works for `.jinja`, `.jinja2`, `.j2` and HTML under a `templates/` directory. The latter files use the Jinja file type, so the HTML Prettier rule skips them. Inspect detection with `:set ft?` or use `:set ft=html` for plain HTML.
 
 Install the framework and test packages you use inside the project environment. FastAPI launch requires Uvicorn. The editor does not install dependencies into your application.
@@ -59,6 +63,7 @@ Kulala is pinned to 5.3.4 for its curl-based implementation. The H group keeps `
 
 - Go files keep tab indentation and run goimports and gofumpt on save. For `go.mod` and `go.work`, Conform now delegates formatting to gopls. `Space mp` formats manually.
 - golangci-lint runs on save or with `Space ll`. Its built-in nvim-lint adapter handles the installed CLI version and exit codes. gopls still provides live diagnostics. Some checks can overlap.
+- `Space Gp` lists runnable packages in the current module. Pick `./cmd/api` or `./cmd/worker`. Run and build remember your choice per module until you change it or exit. A single main package is automatic. With no main package, build uses `go build ./...`. F5 still uses its own debug target.
 - `Space Gr` runs, `Space Gb` builds, `Space Gt` tests the package and `Space GT` tests the function. `Space Gc` runs go.nvim coverage and `Space GC` clears its signs.
 - `Space Gw` opens the nearest go.work. `Space GM` downloads module dependencies and `Space Gm` runs tidy. Review module changes after tidy.
 - `Space Gaj`, `Space Gad` and `Space Gax` add JSON, database and XML tags. `Space Grt` removes tags. `Space Gh` toggles type hints.
@@ -69,7 +74,7 @@ Kulala is pinned to 5.3.4 for its curl-based implementation. The H group keeps `
 2. Use `Space CB` to build, `Space Cr` to run or `Space Cw` to watch. These commands start Overseer tasks in the project directory.
 3. Use `Space Cl` (lowercase L) to select a **Project** profile from `Properties/launchSettings.json`. The file must contain valid JSON. The launcher passes the working directory, command-line arguments, environment variables and application URL. IIS Express and Docker profiles have separate launchers and are skipped.
 4. F5 still offers console launch, ASP.NET Core launch and attach. Debug builds search for runnable DLLs under `bin/Debug`. Choose the intended DLL if several builds exist.
-5. `Space Cn` lists, adds or removes NuGet packages. Add and remove change the project. `Space Ch` toggles hints, `Space CL` runs CodeLens and `Space Cs` restarts Roslyn.
+5. `Space Cn` lists, adds or removes NuGet packages for the project nearest the current file. Check the path in the prompt. If several projects share the folder, choose one first. The startup selection stays unchanged. Add and remove change the project. `Space Ch` toggles hints, `Space CL` runs CodeLens and `Space Cs` restarts Roslyn.
 
 Mason skips automatic activation of `roslyn_ls` because roslyn.nvim already starts `roslyn`. CodeLens uses Neovim’s buffer-local enable API. Mason now provisions the Roslyn server and, on Linux, netcoredbg. CSharpier still formats C# on save.
 
@@ -96,10 +101,10 @@ F9 toggles a breakpoint. F5 continues, F10 steps over, F11 steps into and Shift-
 Choose how to supply variables in the [inventory examples](examples/README.md#load-a-project-env) or follow the [Persian walkthrough](docs/neovim-fa.html#tasks).
 
 - **Shell** — Export the variables before opening Neovim. Run the normal launcher. No file or toggle is required.
-- **Project file** — Open the source file normally and press `Space oe` once. The trusted project `.env` overrides matching shell values for new Python runs, `Space PU`, `Space PF`, pytest coverage, .NET tasks, migrations and `Space Gr`. Press it again to return to inherited values. Stop and launch the server again after a change.
+- **Project file** — Open the source file normally and press `Space oe` once. The trusted project `.env` overrides matching shell values for new Python runs, `Space PU`, `Space PF`, pytest coverage, .NET tasks, migrations, `Space Gr` and `Space Gb`. Press it again to return to inherited values. Stop and launch the server again after a change.
 - Open `Space Bb` from the source file. Dadbod keeps shell and saved connections. If a separate project connection is available alongside a shell connection, the project name ends in `(.env)`. Open a new query after switching.
-- Use one `KEY=value` per line with optional quotes. The loader never executes shell expressions, expands references or changes Neovim’s global environment. Generic shell tasks and debuggers have their own settings. A framework can also load its own files.
-- `Space or` runs a discovered task. `Space os` runs a shell command. `Space ot` toggles the Overseer task list. Press Enter on a task to stop it. Go uses Overseer with the file enabled and `:GoStop` for the default GoRun launcher.
+- Use one `KEY=value` per line with optional quotes. The loader never executes shell expressions, expands references or changes Neovim’s global environment. Explicit debugger environment values take precedence. A framework can also load its own files.
+- `Space or` runs a discovered task. `Space os` runs a shell command. `Space ot` toggles the Overseer task list. Press Enter on a task to stop it. Use this for `Space Gr` in both modes.
 - JSON and YAML get schema completion and validation through SchemaStore. The schema catalog loads when the corresponding language server starts.
 
 ### Run another language with the same variables
@@ -116,7 +121,13 @@ Choose how to supply variables in the [inventory examples](examples/README.md#lo
 
 Try the [Node.js exercise](examples/README.md#try-another-language) or enter `printenv SHOP_LABEL` at the `Space ox` prompt in any sample. Use the source window. For .NET put the file beside the selected project file. For other languages the command looks up the nearest project marker such as `.env`, `.env.example`, `package.json`, `Cargo.toml` or `.git`, falling back to the file's directory.
 
-The toggle also applies to the dedicated Python terminal and backend task shortcuts. It does not inject values into Neovim itself, `:terminal`, `Space os`, Neotest, debuggers, language servers or Kulala requests. Those tools can have their own loaders. To share variables with all child processes, export them before opening Neovim. Keep secrets out of commands, output and Git.
+### Test and debug with the same variables
+
+- Enable `Space oe` in the source file before `Space Tt`, `Space Ta`, `Space Td` or a new F5 launch. This covers Python, Go and .NET with VSTest. Restart a running session after switching. Attach sessions keep the target's existing environment.
+- In .NET select `Shop/Shop.csproj` with `Space Cp` and enable `Shop/.env`. VSTest prefers an enabled test project file and otherwise uses the explicitly selected startup project's enabled file. The adapter uses Python 3 to merge values into a private temporary runsettings file. Explicit settings win. This integration is specific to VSTest and does not cover Microsoft.Testing.Platform.
+- For Go tests use Neotest. The go.nvim test commands have separate settings. The installed Go adapter can report a debug run as skipped. Use `Space Tt` for a test result.
+
+The toggle also applies to the dedicated Python terminal and backend task shortcuts. It leaves Neovim itself, `:terminal`, `Space os`, language servers and Kulala requests unchanged. Those tools can have their own loaders. To share variables with all child processes, export them before opening Neovim. Keep secrets out of commands, output and Git.
 
 ## 8. Connect to databases and manage migrations
 
@@ -125,7 +136,7 @@ Use `Space Bb` to toggle Dadbod UI, `Space Ba` to add a connection and `Space Bf
 Open the connection with Enter, choose **New query**, then press `i` and type `SELECT current_database();`. Press Esc, then `Space S` (uppercase S) to execute the buffer. With multiple statements, select just the intended lines with `V` and the movement keys before pressing `Space S`. **Saving can execute the entire buffer**, including writes. See the [Persian SQL lesson](docs/neovim-fa.html#database) for the read-only exercises and the [project guide](examples/README.md#query-postgresql-in-dadbod) for troubleshooting.
 
 - `Space PM` opens the Alembic menu in the Python project. It supports current revision, history, autogenerated revisions and upgrade to head. The environment needs Alembic and the project needs its migration configuration.
-- `Space CM` opens the EF Core menu in the selected project. It supports listing migrations, adding a migration and updating the database. It requires a working `dotnet ef` project or global tool.
+- `Space CM` asks for the EF Core target if there are multiple projects, then opens the migration menu. The startup selection stays unchanged. It supports listing migrations, adding a migration and updating the database. It requires a working `dotnet ef` project or global tool.
 - Review generated migrations and verify the configured database. The menus ask for confirmation before applying updates.
 
 ## 9. Inspect or maintain the setup

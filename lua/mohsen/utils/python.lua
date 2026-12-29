@@ -2,12 +2,31 @@ local M = {}
 local system_python = vim.fn.exepath("python3")
 local initial_env = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
 
-function M.root(buf)
-  buf = buf or 0
-  return vim.fs.root(
-    buf,
-    { "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "Pipfile", ".venv", "venv", ".git" }
-  ) or vim.fs.dirname(vim.api.nvim_buf_get_name(buf)) or vim.fn.getcwd()
+-- One equal-priority set so a nested virtualenv beats a parent manifest.
+local markers = {
+  "pyrightconfig.json",
+  "pyproject.toml",
+  "setup.py",
+  "setup.cfg",
+  "requirements.txt",
+  "Pipfile",
+  "pytest.ini",
+  "mypy.ini",
+  ".venv",
+  "venv",
+}
+
+function M.project_root(source)
+  return vim.fs.root(source or 0, { markers })
+end
+
+function M.root(source)
+  source = source or 0
+  local path = type(source) == "string" and source or vim.api.nvim_buf_get_name(source)
+  return M.project_root(source)
+    or vim.fs.root(source, ".git")
+    or (path ~= "" and (vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)))
+    or vim.fn.getcwd()
 end
 
 -- Selection is scoped to the project. A different project's PATH can still
@@ -96,9 +115,6 @@ function M.debug_configs(dap)
       end,
       cwd = function()
         return M.root()
-      end,
-      envFile = function()
-        return M.root() .. "/.env"
       end,
       args = function()
         return M.server_args(module, true)
