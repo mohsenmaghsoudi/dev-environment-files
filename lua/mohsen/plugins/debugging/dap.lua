@@ -69,7 +69,7 @@ return {
       -- Python (debugpy)
       -- The adapter runs with Mason's own debugpy (independent of the project);
       -- the program itself runs with the project venv: the venv-selector choice
-      -- if there is one, otherwise VIRTUAL_ENV / .venv / venv (dap-python logic)
+      -- for that project, then .venv, venv, inherited env or system Python
       -- ══════════════════════════════════════════════════════════
       local debugpy_python = vim.fn.stdpath("data") .. "/mason/packages/debugpy/venv/bin/python"
       if vim.fn.has("win32") == 1 then
@@ -111,14 +111,18 @@ return {
             end
           end,
         })
+        local function test_options()
+          local root = python.root()
+          return { config = { cwd = root, pythonPath = python.executable(root) } }
+        end
         vim.api.nvim_create_autocmd("FileType", {
           pattern = "python",
           callback = function()
             vim.keymap.set("n", "<leader>Pm", function()
-              dappy.test_method()
+              dappy.test_method(test_options())
             end, { desc = "Python DAP: Debug Method", buffer = true })
             vim.keymap.set("n", "<leader>Pc", function()
-              dappy.test_class()
+              dappy.test_class(test_options())
             end, { desc = "Python DAP: Debug Class", buffer = true })
           end,
         })

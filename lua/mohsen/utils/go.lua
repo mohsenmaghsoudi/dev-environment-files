@@ -3,7 +3,11 @@ local M = {}
 local selected = {}
 
 function M.root(source)
-  return vim.fs.root(source or 0, { "go.mod", "go.work" }) or vim.fn.getcwd()
+  source = source or 0
+  local path = type(source) == "string" and source or vim.api.nvim_buf_get_name(source)
+  return vim.fs.root(source, { { "go.mod", "go.work" } })
+    or (path ~= "" and (vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)))
+    or vim.fn.getcwd()
 end
 
 -- Ask Go to apply build tags and ignore packages from other modules.

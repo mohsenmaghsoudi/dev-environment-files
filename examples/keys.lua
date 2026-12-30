@@ -1,12 +1,13 @@
 -- Check the installed mappings, run the directory suite and move a split into a tab.
 local ft = vim.bo.filetype
+local server = ({ python = "pyright", go = "gopls", cs = "roslyn" })[ft]
 local languages = {
   python = "Pe Pv Pr Pi PF PU Po Pf Pt Pa Pn PC PM Pm Pc",
   go = "Gp Gr Gb Gv Gg Gt GT Gc GC Ga Gf Ge GI Gi Gm GM Gw Gax Gaj Gad Grt Gl Gd Gh GR Go GL",
   cs = "Cp Cr Cw CB Cn CM Ch CL Cf Ci Cs Cl Co Cb",
 }
 local leader = [[
-Hs Ha Hr Hq Hb Bb Ba Bf oe ox ot or os ld
+Hs Ha Hr Hq Hb Bb Bp Ba Bf oe ox ot or os ld
 Tt TT Ta Tl Td TS Ts To TO Tw Tc TC Tv
 dd dn di do dC db dB dr dR dq dc du de
 mp ll D rn ca rs ff fs ft fc fo fr ee ef ec er sv sh se sx sm to tx tn tp tf tm
@@ -16,9 +17,9 @@ local normal = "gd gD gR gt gi K gl [d ]d [T ]T [t ]t gcc gbc <F5> <F9> <F10> <F
 local function verify()
   assert(
     vim.wait(20000, function()
-      return #vim.lsp.get_clients({ bufnr = 0 }) > 0 and vim.fn.maparg(" rn", "n") ~= ""
+      return #vim.lsp.get_clients({ bufnr = 0, name = server }) > 0 and vim.fn.maparg(" rn", "n") ~= ""
     end),
-    "LSP not attached"
+    server .. " not attached"
   )
   local count = 0
   local function check(keys, prefix)
@@ -34,6 +35,7 @@ local function verify()
   end
   check(leader .. languages[ft], " ")
   check(normal, "")
+  assert(vim.fn.exists(":DBProfiles") == 2, "Space Bp needs :DBProfiles")
   require("lazy").load({ plugins = { "nvim-cmp" } })
   local cmp = require("cmp").get_config().mapping
   for _, k in ipairs({ "<C-J>", "<C-K>", "<C-Space>", "<C-B>", "<C-F>", "<C-E>", "<CR>" }) do

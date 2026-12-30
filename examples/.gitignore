@@ -19,3 +19,4 @@ go/__debug_bin*
 bin?Debug/
 go-multi/api
 go-multi/worker
+db/practice.sqlite*

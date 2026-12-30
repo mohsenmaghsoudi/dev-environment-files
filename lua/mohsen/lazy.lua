@@ -1,14 +1,6 @@
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.uv.fs_stat(lazypath) then
-  vim.fn.system({
-    "git",
-    "clone",
-    "--filter=blob:none",
-    "https://github.com/folke/lazy.nvim.git",
-    "--branch=stable", -- latest stable release
-    lazypath,
-  })
-end
+local lock = require("mohsen.utils.plugin_lock")
+lock.bootstrap(lazypath)
 vim.opt.rtp:prepend(lazypath)
 
 require("lazy").setup({
@@ -31,3 +23,8 @@ require("lazy").setup({
     notify = false,
   },
 })
+
+vim.api.nvim_create_user_command("PluginCheck", function()
+  local ok, message = lock.check()
+  vim.notify(message, ok and vim.log.levels.INFO or vim.log.levels.WARN)
+end, { desc = "Compare installed plugin commits with lazy-lock.json" })

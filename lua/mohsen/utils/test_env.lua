@@ -8,6 +8,9 @@ local function remove_settings(path)
   if pending[path] then
     local ok, _, code = vim.uv.fs_unlink(path)
     if ok or code == "ENOENT" then
+      if not pending[path]:is_closing() then
+        pending[path]:close()
+      end
       pending[path] = nil
     end
   end
@@ -61,30 +64,39 @@ local function test_client(client, paths)
     return client
   end
 
-  local path = vim.fn.tempname()
-  local script = vim.api.nvim_get_runtime_file("scripts/vstest_env.py", false)[1]
-  local result = vim
-    .system({ "python3", "-I", script, inner.settings or "", path }, {
-      stdin = vim.json.encode(values),
-    })
-    :wait(5000)
-  if result.code ~= 0 then
-    vim.fn.delete(path)
-    error("Could not prepare VSTest environment. Check python3 and the project's .runsettings file.")
+  -- The strategy builds the solution before dispatch. Keep secrets off disk
+  -- during that build and bound their lifetime even if dispatch never returns.
+  local function dispatch(method)
+    return function(_, ids)
+      require("nio").scheduler()
+      local path = vim.fn.tempname()
+      local script = vim.api.nvim_get_runtime_file("scripts/vstest_env.py", false)[1]
+      local timeout = require("neotest-vstest.config").get_config().timeout_ms
+      local result = vim
+        .system({ "python3", "-I", script, inner.settings or "", path }, {
+          stdin = vim.json.encode(values),
+        })
+        :wait(5000)
+      if result.code ~= 0 then
+        vim.fn.delete(path)
+        error("Could not prepare VSTest environment. Check python3 and the project's .runsettings file.")
+      end
+      table.insert(paths, path)
+      pending[path] = vim.defer_fn(function()
+        remove_settings(path)
+      end, timeout)
+      local sub = setmetatable({ settings = path }, { __index = inner })
+      local run = setmetatable({ sub_client = sub }, { __index = client })
+      return client[method](run, ids)
+    end
   end
-  pending[path] = true
-  table.insert(paths, path)
-  local sub = setmetatable({ settings = path }, { __index = inner })
-  return setmetatable({ sub_client = sub }, { __index = client })
+  return setmetatable({
+    run_tests = dispatch("run_tests"),
+    debug_tests = dispatch("debug_tests"),
+  }, { __index = client })
 end
 
 local function cleanup(paths)
-  if paths and paths.timer then
-    if not paths.timer:is_closing() then
-      paths.timer:close()
-    end
-    paths.timer = nil
-  end
   for _, path in ipairs(paths or {}) do
     remove_settings(path)
   end
@@ -113,13 +125,6 @@ local function guard_strategy(strategy, paths)
       cleanup(paths)
       return process
     end
-    -- VSTest reads settings when dispatching a run. A separate async reader
-    -- can time out without ever resolving process.result(). Only release the
-    -- settings here, never cancel a long test or a paused debugger.
-    local timeout = require("neotest-vstest.config").get_config().timeout_ms
-    paths.timer = vim.defer_fn(function()
-      cleanup(paths)
-    end, timeout)
     for _, key in ipairs({ "result", "stop", "output_stream" }) do
       if process[key] then
         process[key] = guard(process[key], key ~= "output_stream")
@@ -138,18 +143,15 @@ function M.vstest(adapter)
       return
     end
     local ctx = spec.context
-    local clients = {}
+    local clients, configured = {}, false
     ctx.settings_files = {}
     for client, ids in pairs(ctx.client_id_map) do
-      local ok, configured = pcall(test_client, client, ctx.settings_files)
-      if not ok then
-        cleanup(ctx.settings_files)
-        error(configured)
-      end
-      clients[configured] = ids
+      local run = test_client(client, ctx.settings_files)
+      configured = configured or run ~= client
+      clients[run] = ids
     end
     ctx.client_id_map = clients
-    if #ctx.settings_files > 0 and type(spec.strategy) == "function" then
+    if configured and type(spec.strategy) == "function" then
       spec.strategy = guard_strategy(spec.strategy, ctx.settings_files)
     end
     return spec

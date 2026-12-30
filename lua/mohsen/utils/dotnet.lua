@@ -36,8 +36,12 @@ local function projects_in(dir, recursive)
   return paths
 end
 
+function M.project_dir(source)
+  return vim.fs.root(source or 0, is_project)
+end
+
 local function current_projects()
-  local dir = vim.fs.root(0, is_project)
+  local dir = M.project_dir()
   return dir and projects_in(dir, false) or {}
 end
 

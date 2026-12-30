@@ -2,7 +2,7 @@
 -- changes when switching projects or re-reading a trusted .env.
 local function connection(root)
   local values = require("mohsen.utils.env").values(root)
-  if not values or not values.DBUI_URL or values.DBUI_URL == "" then
+  if not values or not values.DBUI_URL or values.DBUI_URL == "" or values.DBUI_URL:find("#nvim-", 1, true) then
     return
   end
   local name = values.DBUI_NAME
@@ -30,12 +30,7 @@ local function sync_project(root)
   project = entry
   if entry then
     local dbs = vim.deepcopy(original or {})
-    if vim.islist(dbs) then
-      table.insert(dbs, entry)
-    else
-      local name = dbs[entry.name] and entry.name .. " (.env)" or entry.name
-      dbs[name] = entry.url
-    end
+    require("mohsen.utils.db_profiles").add(dbs, entry.name, entry.url, true)
     vim.g.dbs = dbs
   else
     vim.g.dbs = original
@@ -73,6 +68,7 @@ return {
   cmd = { "DBUI", "DBUIToggle", "DBUIAddConnection", "DBUIFindBuffer" },
   init = function()
     vim.g.db_ui_use_nerd_fonts = 1
+    require("mohsen.utils.db_profiles").setup()
     vim.api.nvim_create_autocmd("User", {
       pattern = "ProjectEnvChanged",
       callback = function(event)
@@ -82,6 +78,7 @@ return {
   end,
   keys = {
     { "<leader>Bb", toggle, desc = "Toggle database explorer" },
+    { "<leader>Bp", "<cmd>DBProfiles<cr>", desc = "Edit database profiles" },
     { "<leader>Ba", "<cmd>DBUIAddConnection<cr>", desc = "Add database connection" },
     { "<leader>Bf", "<cmd>DBUIFindBuffer<cr>", desc = "Locate SQL buffer" },
   },

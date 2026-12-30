@@ -27,7 +27,7 @@ function M.root()
   if vim.bo.buftype == "" and file ~= "" then
     return vim.fs.root(
       0,
-      { ".env", ".env.example", ".git", "package.json", "Cargo.toml", "pom.xml", "composer.json" }
+      { { ".env", ".env.example", ".git", "package.json", "Cargo.toml", "pom.xml", "composer.json" } }
     ) or vim.fs.dirname(file)
   end
   return vim.fn.getcwd()
@@ -37,13 +37,9 @@ function M.enabled(root)
   return enabled[root] and vim.fn.filereadable(vim.fs.joinpath(root, ".env")) == 1
 end
 
--- Pass only overrides to jobstart/Overseer. The child inherits everything else.
-function M.values(root)
-  if not M.enabled(root) then
-    return
-  end
+local function read_values(path)
   local env = {}
-  for _, line in ipairs(vim.fn.readfile(vim.fs.joinpath(root, ".env"))) do
+  for _, line in ipairs(vim.fn.readfile(path)) do
     local key, value = line:gsub("^%s*export%s+", ""):match("^%s*([%a_][%w_]*)%s*=%s*(.*)$")
     if key then
       value = vim.trim(value)
@@ -51,6 +47,13 @@ function M.values(root)
     end
   end
   return env
+end
+
+-- Pass only overrides to jobstart/Overseer. The child inherits everything else.
+function M.values(root)
+  if M.enabled(root) then
+    return read_values(vim.fs.joinpath(root, ".env"))
+  end
 end
 
 function M.toggle()
@@ -86,27 +89,38 @@ function M.debug_config(config)
   end
   local cwd = absolute(config.cwd)
   local program = absolute(config.program, cwd)
-  local project
+  local project, explicit_file
   local out = vim.tbl_extend("force", {}, config)
   out._project_root = nil
   if config.type == "python" or config.type == "debugpy" then
-    project = config._project_root or require("mohsen.utils.python").root(program or cwd or vim.fn.getcwd())
-    -- dap-python otherwise reads ./.env even when the toggle is off.
-    out.envFile = config.envFile or (vim.fn.has("win32") == 1 and "NUL" or "/dev/null")
+    local python = require("mohsen.utils.python")
+    -- Module launches (including doctest) may only supply the file in args.
+    project = config._project_root or python.root(program or cwd)
+    if not program and not cwd and config.module then
+      out.cwd = project
+    end
+    if not config.python and not config.pythonPath then
+      out.pythonPath = python.executable(project)
+    end
+    -- Use the same parser for explicit files so KEY= can clear an inherited
+    -- value. Prevent dap-python from also loading the editor's ./.env.
+    explicit_file = absolute(config.envFile, cwd or project)
+    out.envFile = vim.fn.has("win32") == 1 and "NUL" or "/dev/null"
   elseif config.type == "go" then
     project = config._project_root or require("mohsen.utils.go").root(program or cwd or vim.fn.getcwd())
   else
+    local dotnet = require("mohsen.utils.dotnet")
     project = config._project_root
+      or (program and (dotnet.project_dir(program) or vim.fs.dirname(program)))
       or cwd
-      or (program and vim.fs.root(program, function(name)
-        return name:match("%.[cf]sproj$") ~= nil
-      end))
-      or (program and vim.fs.dirname(program))
-      or require("mohsen.utils.dotnet").directory()
+      or dotnet.directory()
   end
   local values = M.values(project)
-  if values and next(values) then
-    out.env = vim.tbl_extend("force", values, config.env or {})
+  if explicit_file and vim.fn.filereadable(explicit_file) == 1 then
+    values = vim.tbl_extend("force", values or {}, read_values(explicit_file))
+  end
+  if config.env or (values and next(values)) then
+    out.env = vim.tbl_extend("force", values or {}, config.env or {})
   end
   original_launch[out] = config
   return out
@@ -139,10 +153,10 @@ function M.setup_dap(dap)
     local adapter = dap.adapters[name]
     if supported[name] and adapter and adapter ~= installed[name] then
       if type(adapter) == "function" then
-        installed[name] = function(callback, resolved)
+        installed[name] = function(callback, ...)
           return adapter(function(definition)
             callback(with_environment(definition))
-          end, resolved)
+          end, ...)
         end
       else
         installed[name] = with_environment(adapter)

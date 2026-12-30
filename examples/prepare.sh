@@ -21,7 +21,9 @@ done
   cd dotnet
   dotnet tool restore
   dotnet restore Shop.slnx
-  dotnet ef database update --project Shop
+  # Build before EF creates its output directories to avoid MSB3552 on Linux.
+  dotnet build Shop.slnx --no-restore
+  dotnet ef database update --project Shop --no-build
   mkdir -p TestResults
   out=$(mktemp -d "$PWD/TestResults/run.XXXXXXXX")
   dotnet test Shop.slnx --no-restore --results-directory "$out" \

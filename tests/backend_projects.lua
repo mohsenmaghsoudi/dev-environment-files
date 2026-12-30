@@ -162,6 +162,12 @@ local function verify()
   local client = {
     project = { proj_dir = vim.fs.dirname(tests) },
     sub_client = { test_runner = {}, settings = settings },
+    run_tests = function(self)
+      return self.sub_client.settings
+    end,
+    debug_tests = function(self)
+      return self.sub_client.settings
+    end,
   }
   local adapter = require("mohsen.utils.test_env").vstest({
     build_spec = function(args)
@@ -175,7 +181,8 @@ local function verify()
     local done, failure
     require("nio").run(function()
       local spec = adapter.build_spec({})
-      local path = next(spec.context.client_id_map).sub_client.settings
+      assert(#spec.context.settings_files == 0, "Settings written before VSTest dispatch")
+      local path = next(spec.context.client_id_map):run_tests()
       assert(client.sub_client.settings == settings)
       if enabled then
         assert(path ~= settings and vim.fn.getfperm(path) == "rw-------")
@@ -192,15 +199,16 @@ local function verify()
           local function fail()
             error("simulated failure")
           end
-          local function strategy()
+          local file
+          local function strategy(spec)
+            file = next(spec.context.client_id_map):debug_tests()
+            assert(file ~= settings and vim.fn.filereadable(file) == 1)
             if step == "start" then
               fail()
             end
             return { result = fail, stop = step == "cancel" and function() end or fail }
           end
           local run = adapter.build_spec({ strategy = strategy })
-          local file = run.context.settings_files[1]
-          assert(vim.fn.filereadable(file) == 1)
           local ok, err = pcall(function()
             local process = run.strategy(run)
             if step == "result" then
@@ -220,7 +228,13 @@ local function verify()
         vim.g.neotest_vstest = { timeout_ms = 80 }
         local future = nio.control.future()
         local run = adapter.build_spec({
-          strategy = function()
+          strategy = function(spec)
+            nio.sleep(150) -- A slow build must not consume the settings timeout.
+            assert(#spec.context.settings_files == 0)
+            local file = next(spec.context.client_id_map):run_tests()
+            assert(vim.fn.filereadable(file) == 1)
+            nio.sleep(180) -- The strategy can hang before returning a process.
+            assert(not vim.uv.fs_stat(file), "Settings retained during stalled dispatch")
             return {
               result = future.wait,
               stop = function()
@@ -232,7 +246,6 @@ local function verify()
         local process = run.strategy(run)
         vim.g.neotest_vstest = previous
         local file = run.context.settings_files[1]
-        assert(vim.fn.filereadable(file) == 1)
         local completed
         nio.run(function()
           completed = process.result()

@@ -1,17 +1,46 @@
 # Neovim inventory lab
 
-Open ../docs/backend-lab-fa.html in a browser for the Persian walkthrough. Run these commands from this directory. The scripts expect Docker Compose v2, uv, Python 3, Go 1.24+, .NET SDK 10.0.4xx or newer 10.x, Neovim with this configuration and its language tools, curl and psql.
+Run the commands below from `examples/`. If you downloaded the workshop ZIP, use the extracted `examples/` directory. The Persian walkthrough is in `docs/backend-lab-fa.html` in the Neovim configuration.
+
+## First run
+
+Start Docker. The shared setup prepares all four apps, even if you only plan to open one. It uses Docker Compose v2, uv with Python 3.13, Go 1.24+ and the .NET 10 SDK (10.0.4xx or a later 10.0 feature band). Allow uv to install Python 3.13 if needed. PostgreSQL uses `127.0.0.1:55432`.
 
 ```sh
 bash prepare.sh
+```
+
+Expect three passing tests per app and coverage reports. The script starts PostgreSQL 16, installs dependencies and applies the Alembic and EF Core migrations. To avoid the Linux first-build error `MSB3552`, it builds `Shop.slnx` before running `dotnet ef database update --project Shop --no-build`. If an older copy failed here, run the updated script from this directory. EF skips migrations it has already applied.
+
+The initialization SQL runs only on the first start with a new volume. Keep the sample credentials local. All four databases share a demonstration account that can access all four databases.
+
+## Verify the configuration
+
+After preparation succeeds, use Neovim with this configuration, its language tools and the locked plugins. The checks use Python 3 and curl. For manual PostgreSQL queries in Dadbod, install `psql` locally.
+
+```sh
 bash keys.sh
+```
+
+This checks the plugin commits and project isolation, waits for Pyright, gopls or Roslyn, verifies mappings including `Space Bp`, the `:DBProfiles` command and completion bindings, runs each suite with `Space Ta` and moves the test split into a tab with `Space tm`.
+
+**For the full API and debugger checks**, leave PostgreSQL running and stop any apps on ports 8000, 5000, 8091 and 5180. Use only the disposable demo databases. These checks overwrite inventory ID 1 and remove ID 2.
+
+```sh
 python3 check.py
 bash debug.sh
 ```
 
-Preparation starts one local PostgreSQL 16 container, installs project dependencies, applies the Python and .NET baselines and runs three stock tests per app with coverage. The initialization SQL runs only on the first start with a new volume. Keep the sample credentials local. All four databases share a demonstration account. The separate database names prevent accidental row collisions. The account can access all four databases.
+- `check.py` starts each server, checks the database name and inherited `SHOP_LABEL`, verifies 16 Kulala responses per app and reads back the rows with `psql` inside the container.
+- `debug.sh` starts each debugger, sends a Kulala PUT and checks four breakpoint and stepping locations plus the final response. To check both variable sources, follow [Verify the debugger environment](#verify-the-debugger-environment).
 
-The mapping check loads a test file in each project, checks Normal-mode mappings and completion configuration, then runs Space Ta and verifies that Space tm moves the test file into its own tab while requests.http stays behind. The API check requires the four ports to be free. It checks the database name and an inherited SHOP_LABEL on each health endpoint, starts and stops its own servers, drives Kulala through Neovim, checks 16 responses per server and reads the rows back inside the container. It overwrites inventory ID 1 and removes ID 2. Use the supplied disposable databases only. The debugger check starts each application with the configured debugger, sends a Kulala PUT and checks the four expected stop lines and the final response. The HTML lists manual checks separately.
+## Daily use
+
+Once setup has succeeded, start PostgreSQL and open one project. You can skip the verification scripts during normal development.
+
+```sh
+docker compose up -d --wait postgres
+```
 
 | Directory | Entry | Start in Neovim | Port | Database |
 | --- | --- | --- | --- | --- |
@@ -20,9 +49,30 @@ The mapping check loads a test file in each project, checks Normal-mode mappings
 | go | main.go | Space Gr | 8091 | shop_go |
 | dotnet | Shop/Program.cs | Space Cp then Shop/Shop.csproj, Space Cr | 5180 | shop_dotnet |
 
-Start Neovim in the selected directory. Open requests.http and press Space Ha. Run errors.http one request at a time with Space Hs. Stop the development server before starting the debugger. The stock rule maps 0 to empty, 1–4 to low, and 5 or more to ready. Negative input returns HTTP 422.
+Open the entry file from its project directory, for example `cd fastapi` then `nvim app/main.py`. Use the launch shortcut in the table. Once the server is ready, open `requests.http` and press `Space Ha`. Run `errors.http` one request at a time with `Space Hs`. Stop the development server before starting the debugger. The stock rule maps 0 to empty, 1–4 to low, and 5 or more to ready. Negative input returns HTTP 422.
 
-From this directory, run `docker compose stop postgres` to stop the server while retaining data. Run `docker compose up -d --wait postgres` to resume.
+To stop PostgreSQL and keep the data, return to `examples/` and run `docker compose stop postgres`.
+
+## Check two projects in one session
+
+From `examples/`, run this check with the configured Neovim and Python 3. It needs no database, app dependencies or personal environment files.
+
+```sh
+nvim --headless -i NONE -n "+luafile isolation.lua"
+```
+
+Expect a plugin count and `Project isolation checks passed`. The check compares installed Git commits with `lazy-lock.json` and uses temporary projects A and B. It inspects debugger requests without starting a server, checks empty overrides in an explicit debug file, keeps the selected interpreter after wiping the selection buffer and verifies a nested package cannot inherit its parent's enabled file. If commits differ, review the lockfile, run `:Lazy restore`, restart and confirm with `:PluginCheck`. Keep the tested lockfile in Git when updating the configuration.
+
+For a manual check, run the following from `examples/`. Review the local FastAPI file before enabling it.
+
+```sh
+test -e fastapi/.env || cp fastapi/.env.example fastapi/.env
+SHOP_LABEL=terminal nvim fastapi/app/main.py flask/app.py
+```
+
+1. In FastAPI press `Space oe`, then `Space ox` and enter `printenv SHOP_LABEL`. Expect `workshop` with the supplied template.
+2. Return to the source window, run `:next` and repeat the command in Flask without enabling its file. Expect `terminal`. Check `Space Pe` in each project after preparation. Selecting with `Space Pv` leaves the terminal environment alone. Explicit deactivation can clear inherited virtual environment markers.
+3. Return to the source window and run `:previous`. FastAPI still prints `workshop`. Start Neovim from a shell without project secrets when working across projects. Exported variables remain shared.
 
 ## Load a project .env
 
@@ -86,9 +136,9 @@ Open a C# file and run `:checkhealth vim.lsp` to confirm Roslyn is attached. It 
 
 ## Test and debug
 
-In any API project, enable the file in the source window, open a test and press `Space Tt` or `Space Ta`. For .NET use the startup selection above. An enabled test project file takes priority. VSTest uses Python 3 to prepare a private temporary settings file. It is cleaned up on completion, failure or cancellation, with a fallback on normal exit. Microsoft.Testing.Platform has independent settings.
+In any API project, enable the file in the source window, open a test and press `Space Tt` or `Space Ta`. For .NET use the startup selection above. An enabled test project file takes priority. VSTest uses Python 3 to prepare a private temporary settings file after the build at test dispatch. The timeout removes it even when the runner stalls during startup. It is cleaned up on completion, failure or cancellation, with a fallback on normal exit. Microsoft.Testing.Platform has independent settings.
 
-Stop the server before debugging. Press F5 in the application source, select the API profile, then send the first request in `requests.http` with `Space Hs`. Expect `workshop` with the template. Press `Space dq` to stop the session. In the source window, turn off `Space oe` and press F5 for a fresh launch to see the inherited label or `local`. Use the same profile. An in-place restart may retain the prior environment. If you only edited the file, leave it enabled. The debugger resolves relative paths against the configured `cwd` or the directory shown by `:pwd` before reading the enabled file. Explicit profile variables win. Text such as `${workspaceFolder}` inside the project file stays literal. For Go, use `Space Tt` to check pass or fail after debugging a test. The adapter can display a debug run as skipped.
+Stop the server before debugging. Press F5 in the application source, select the API profile, then send the first request in `requests.http` with `Space Hs`. Expect `workshop` with the template. Press `Space dq` to stop the session. In the source window, turn off `Space oe` and press F5 for a fresh launch to see the inherited label or `local`. Use the same profile. An in-place restart may retain the prior environment. If you only edited the file, leave it enabled. The debugger resolves relative paths against the configured `cwd` or the directory shown by `:pwd` before reading the enabled file. Python method, class and doctest launches follow the test file. Inline Python `env` wins over an explicit `envFile`, then the enabled project file, then shell values. In an explicit file, `NAME=` clears an existing value. The toggle controls only the project file. Standalone Go debug targets use their own directory. Direct .NET DLL launches follow the owning project unless a launch profile supplies a project explicitly. Text such as `${workspaceFolder}` inside the project file stays literal. For Go, use `Space Tt` to check pass or fail after debugging a test. The adapter can display a debug run as skipped.
 
 ## Verify the debugger environment
 
@@ -120,6 +170,43 @@ SHOP_LABEL=terminal nvim main.js
 4. In any other project, put a trusted `.env` at the project root and substitute the command you normally use, such as `cargo run` or `php index.php`. Check the directory in the prompt. Only run trusted commands.
 
 Each API demonstrates the same setting. See `fastapi/app/main.py:22`, `flask/app.py:14`, `go/main.go:54` and `dotnet/Shop/Program.cs:14`. Use `Space ox` → `printenv SHOP_LABEL` to check this non-secret variable before starting a server. `Space os`, regular terminals and Kulala have separate environment handling. Kulala reads the response from the running app.
+
+## Try saved database profiles
+
+Use this exercise with the current Neovim configuration, Linux, Python 3.9+, `psql` and `sqlite3`. Run from the copy of `examples/` you want to use. The generator prints JSON with paths for your current installation. It never reads passwords or writes your personal profiles. The four apps still use their own PostgreSQL settings.
+
+### 1. Prepare the local files
+
+After the first setup, run the following. Existing files are kept. For older copies, add `SHOP_DB_PASSWORD=shop_local` to each lab file that lacks it. Use this password only for the local exercise.
+
+```sh
+docker compose up -d --wait postgres
+for dir in fastapi flask go dotnet/Shop; do
+  test -e "$dir/.env" || (umask 077 && cp "$dir/.env.example" "$dir/.env")
+done
+python3 db/profiles.py file
+```
+
+### 2. Open the profiles in Neovim
+
+1. Copy the printed JSON. Press `Space Bp` or run `:DBProfiles`. Replace the unsaved template, or merge the new entries into the existing object. Keep existing connections and avoid duplicate names. A moved checkout needs regenerated paths.
+2. Save with `:w`, restart Neovim and press `Space Bb`. Select `lab-fastapi-file` with Enter, then **New query**. You can do this with the API stopped and `Space oe` off.
+3. Press `i`, type `SELECT current_database();`, press Esc and then `Space S`. Expect `shop_fastapi`. Repeat in new queries for `lab-flask-file`, `lab-go-file` and `lab-dotnet-file`. Expect `shop_flask`, `shop_go` and `shop_dotnet`.
+4. Open `lab-sqlite` and run `SELECT 6 * 7;`. Expect `42`. SQLite uses the ignored local file `db/practice.sqlite` and needs no password or container.
+
+The saved file profile reads only the named key from its configured file on every client launch. `Space oe` controls project tasks and the optional temporary connection named by `DBUI_NAME` and `DBUI_URL`. Remove those two lines from your local file if you only want the saved profile. Direct URLs in this exercise contain a disposable password. Keep real credentials out of URLs and Git.
+
+### 3. Try another password source
+
+Replace `file` in the generator command with one of these options. Add only the desired entries to `Space Bp`, keep one `lab-sqlite` entry and restart the editor. Each generated name ends in the selected source.
+
+| Option | Before opening the profile |
+| --- | --- |
+| `env` | For this demo only, start the editor with `SHOP_DB_PASSWORD=shop_local nvim`. For a private password use a hidden prompt in the main guide. |
+| `keepass` | Enable KeePassXC Secret Service for a dedicated group. Run `secret-tool store --label="Inventory lab" nvim-db nvim-shop` and enter the demo password at the prompt. |
+| `vault` | Authenticate the Vault CLI. Use an existing training record with a `password` field at `secret/nvim-shop` or change the path to your own training record. |
+
+If an entry is missing, check `:messages` and the scheme spelling. If a password lookup fails, check the selected key, absolute file path or manager access. Avoid printing passwords to diagnose a connection. With the API still stopped you can continue at step 2 below using your saved PostgreSQL profile.
 
 ## Query PostgreSQL in Dadbod
 

@@ -29,8 +29,30 @@ function M.root(source)
     or vim.fn.getcwd()
 end
 
--- Selection is scoped to the project. A different project's PATH can still
--- be active while Neotest is discovering tests in the background.
+-- A background test can target a different project from the active picker.
+-- Track deactivation while the selecting buffer exists. On wipe, keep the
+-- project's last usable path so other buffers and background runs retain it.
+local selections = {}
+function M.remember_selection(path, buf)
+  if buf and vim.api.nvim_buf_is_valid(buf) then
+    local root = M.root(buf)
+    if path and (not selections[root] or selections[root].buf ~= buf) then
+      vim.api.nvim_create_autocmd("BufWipeout", {
+        buffer = buf,
+        once = true,
+        callback = function()
+          local current = selections[root]
+          if current and current.buf == buf then
+            current.path = vim.b[buf].venv_selector_last_python
+            current.buf = nil
+          end
+        end,
+      })
+    end
+    selections[root] = path and { buf = buf } or nil
+  end
+end
+
 function M.local_python(root)
   for _, dir in ipairs({ ".venv", "venv" }) do
     local path = vim.fs.joinpath(root, dir, "bin/python")
@@ -49,6 +71,16 @@ function M.project_python(root)
       if selected and vim.fn.executable(selected) == 1 then
         return selected
       end
+    end
+  end
+  local selected = selections[root]
+  if selected then
+    local buf, path = selected.buf, selected.path
+    if buf and vim.api.nvim_buf_is_valid(buf) and M.root(buf) == root then
+      path = vim.b[buf].venv_selector_last_python
+    end
+    if path and vim.fn.executable(path) == 1 then
+      return path
     end
   end
   local path = M.local_python(root)

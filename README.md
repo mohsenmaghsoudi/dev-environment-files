@@ -4,22 +4,53 @@ Open this guide with `:BackendGuide`. Start Neovim in the project or solution di
 
 The [Persian PostgreSQL workshop](docs/backend-lab-fa.html) includes four runnable apps, numbered source lines, Kulala requests and a shortcut checklist. See [examples](examples/README.md) for the automated checks.
 
+### Start the inventory examples
+
+**First run** — Start Docker, then run these commands in a terminal. The shared setup prepares FastAPI, Flask, Go and .NET together. Check the [prerequisites and expected results](examples/README.md#first-run) before starting. On Linux, the script builds `Shop.slnx` before applying EF Core migrations with `--no-build` to avoid `MSB3552`.
+
+```sh
+cd ~/.config/nvim/examples
+bash prepare.sh
+```
+
+**Check your Neovim configuration** — After setup succeeds, run `bash keys.sh` from the same directory. It checks plugin versions and project isolation, then runs the tests through Neovim. For the HTTP and debugger checks, follow the [full verification steps](examples/README.md#verify-the-configuration). Those checks write to the demo databases.
+
+**Daily use** — Start PostgreSQL and open the project you want. For example, to work on FastAPI, run the following and press `Space PU` in Neovim. Clear the prefilled target with `Ctrl+u`, type `app.main:app` and press Enter.
+
+```sh
+cd ~/.config/nvim/examples
+docker compose up -d --wait postgres
+cd fastapi
+nvim app/main.py
+```
+
 ### Project selection and environments
 
 - Pyright, the Python launcher and Neotest look for the closest Python project markers. In a repository with `backend/.venv` and `backend/app/main.py`, use `Space Pe` to check the interpreter. You can opt into stricter checking per project with `typeCheckingMode = "strict"` under `[tool.pyright]` in its `pyproject.toml`.
 - Use `Space Gp` to switch between Go programs. In .NET, startup, NuGet and EF Core have separate targets. Try the [two project selection exercises](examples/README.md#switch-between-go-programs).
-
 - Open Neovim normally. Exported variables work by default. `Space oe` now enables a trusted project file for Python commands, backend tasks, Go runs, Neotest, debugger launches and Dadbod. You can switch back without reopening Neovim. Stop and relaunch an existing server to apply the change.
 - `Space ox` runs a command with this choice in any language. The [JavaScript exercise](examples/README.md#try-another-language) demonstrates the switch. `Space os` keeps its usual shell behavior.
 - The [Persian guide](docs/neovim-fa.html#tasks) and [English guide](docs/neovim-en.html#tasks) explain both workflows. The [workshop](docs/backend-lab-fa.html#env) includes the updated templates and downloadable examples. All four APIs now show `SHOP_LABEL` in the `label` field of `GET /health`. If you have an older Go example, add `SHOP_LABEL=workshop` to `go/.env` if missing.
 - The API check verifies the inherited label and database name. The shortcut check includes `Space ox`. The [debugger exercise](examples/README.md#verify-the-debugger-environment) checks both shell and file values through each API's health endpoint.
 
+### Check the configuration without a database
+
 Run these checks from the configuration root with the configured plugins, Python 3 and Go. They use temporary projects to verify the environment switch, Dadbod, the command runner, Python roots, Go launches and .NET command targets. They need no database.
 
 ```sh
+nvim --headless -i NONE -n "+luafile examples/isolation.lua"
 nvim --headless -i NONE -n "+luafile tests/project_env.lua"
 nvim --headless -i NONE -n "+luafile tests/backend_projects.lua"
+nvim --clean -i NONE -n -l tests/db_profiles.lua
 ```
+
+### Keep plugin versions consistent
+
+Keep `lazy-lock.json` with this configuration in Git. A fresh install checks out the recorded lazy.nvim commit, then Lazy installs missing plugins from the lockfile. Existing checkouts stay in place until you change them.
+
+- Run `:PluginCheck` to compare installed Git commits with the file on disk. It reports changed, missing or unlocked configured plugins and extra lockfile entries without fetching updates. It checks commits only. Local edits, Mason tools, parsers and project dependencies have separate versions.
+- After pulling a different lockfile, use `:Lazy restore`, restart Neovim and run `:PluginCheck` again. Review any local plugin edits before restoring.
+- To upgrade intentionally, run `:Lazy update`, restart, check `git diff -- lazy-lock.json` and run the [configuration checks](#check-the-configuration-without-a-database). Commit the tested lockfile with the matching configuration.
 
 ## 1. Find your files and settings
 
@@ -29,13 +60,13 @@ With two or more windows in a tab, press `Space tm` to move the active split int
 - `lua/mohsen/plugins/` groups plugin settings under `editor`, `ui`, `git`, `ai`, `languages`, `lsp`, `debugging`, `testing` and `backend`. Each directory is registered in `lua/mohsen/lazy.lua`.
 - `after/ftplugin/` contains Python and C# buffer shortcuts. `after/lsp/` contains language server settings. `lua/mohsen/utils/` contains interpreter, project and task helpers.
 - The four older plugin backups are in `archive/`. Lazy ignores this directory. The active configuration keeps Tokyo Night, Telescope, Nvim-tree, nvim-cmp, nvim-dap-ui, Git and AI integrations.
-- Debugging loads on a supported file type or a debug shortcut. The backend tools load as needed. The lockfile records eight new plugins alongside the existing versions.
+- Debugging loads on a supported file type or a debug shortcut. The backend tools load as needed. Use `:PluginCheck` to verify their installed revisions.
 
 Use `Space ff` for files, `Space fs` for text search and `Space fo` for the Aerial symbol outline. Use `gd` to jump to a definition, `gR` for references and `Space rn` to rename. `Space rs` now calls the native Neovim 0.12 command `:lsp restart`.
 
 ## 2. Run Python, Flask and FastAPI
 
-1. Open a Python file. Press `Space Pe` to see the interpreter. Use `Space Pv` to select another one.
+1. Open a Python file. Press `Space Pe` to see the interpreter. Use `Space Pv` to select another one. Background launches keep the source project’s selected interpreter when you switch projects. Selecting an interpreter leaves terminal variables unchanged. Explicitly deactivating it or revisiting a deactivated buffer can clear `VIRTUAL_ENV` and `CONDA_PREFIX` inside Neovim.
 2. The resolver checks the active project selection, then local `.venv/bin/python` and `venv/bin/python`, then an inherited virtual environment or Conda environment. Regular runs fall back to Python 3. Neotest retains its own fallback discovery for Poetry, Pipenv and uv. Pyright uses the project interpreter when available.
 3. Use `Space Pr` to run a file and `Space Pi` for a REPL. `Space Po` organizes imports and `Space Pf` applies Ruff fixes. Ruff still formats on save and reads project settings, including `pyproject.toml`.
 4. Press `Space PF` for Flask or `Space PU` for FastAPI through Uvicorn. Enter the import target, such as `app`, `app:create_app()` or `main:app`. The selection is remembered for that project during this session. Development runs reload on changes.
@@ -100,6 +131,18 @@ F9 toggles a breakpoint. F5 continues, F10 steps over, F11 steps into and Shift-
 
 ## 7. Manage tasks and environment variables
 
+### Switch projects in one session
+
+`Space oe` is independent for each project root. [Try two projects](examples/README.md#check-two-projects-in-one-session) without a database. Shell exports are shared by every child process, so start Neovim from a neutral shell and keep project secrets in each trusted local file. Applications that load dotenv themselves can still read files independently.
+
+| Launch | How the editor chooses the environment |
+| --- | --- |
+| Python, FastAPI, Flask | The program or module project supplies the interpreter and enabled file. `Space Pm`, `Space Pc` and doctest use the source project even when `:pwd` points elsewhere. Inline `env` overrides an explicit `envFile`, which overrides enabled project values. An explicit file is read even with `Space oe` off. Use `NAME=` to clear a project value. |
+| Go | The closest `go.mod` or `go.work` sets the root. A standalone debug target uses its own directory. |
+| .NET | A selected launch profile owns its environment. A direct DLL launch uses the project containing the DLL, falling back to its directory. |
+| Other commands | `Space ox` shows the directory and source before running. A nested package with its own manifest gets its own toggle. |
+
+
 Choose how to supply variables in the [inventory examples](examples/README.md#load-a-project-env) or follow the [Persian walkthrough](docs/neovim-fa.html#tasks).
 
 - **Shell** — Export the variables before opening Neovim. Run the normal launcher. No file or toggle is required.
@@ -126,7 +169,7 @@ Try the [Node.js exercise](examples/README.md#try-another-language) or enter `pr
 ### Test and debug with the same variables
 
 - Enable `Space oe` in the source file before `Space Tt`, `Space Ta`, `Space Td` or a new F5 launch. This covers Python, Go and .NET with VSTest. To change the environment while debugging, terminate with `Space dq`, return to the source file, toggle `Space oe` and start a fresh session with F5. If you only edited the enabled file, skip the toggle. An adapter's in-place restart can reuse the previous process environment. Attach sessions keep the target's existing environment. New launches resolve dynamic paths and debugger placeholders before reading the target project's enabled file. Relative program paths use the configured `cwd` or Neovim's working directory (`:pwd`). For example, when debugging `main.py` from project B with project A open, the launch uses B's enabled file. Values such as `${workspaceFolder}` in that file stay literal. Explicit launch variables take priority.
-- In .NET select `Shop/Shop.csproj` with `Space Cp` and enable `Shop/.env`. VSTest prefers an enabled test project file and otherwise uses the explicitly selected startup project's enabled file. The adapter uses Python 3 to merge values into a private temporary runsettings file. Explicit settings win. The temporary file is removed on completion, failure or cancellation. If VSTest stops responding, the adapter timeout also clears the file without cancelling the process. Neovim checks again on normal exit. This integration is specific to VSTest and does not cover Microsoft.Testing.Platform.
+- In .NET select `Shop/Shop.csproj` with `Space Cp` and enable `Shop/.env`. VSTest prefers an enabled test project file and otherwise uses the explicitly selected startup project's enabled file. After the build, the adapter uses Python 3 to merge values into a private temporary runsettings file when dispatching each test run. Explicit settings win. The temporary file is removed on completion, failure or cancellation. The cleanup timer starts at dispatch and removes the file even if VSTest stalls before returning a process. It leaves long tests and paused debuggers running. Neovim checks again on normal exit. This integration is specific to VSTest and does not cover Microsoft.Testing.Platform.
 - For Go tests use Neotest. The go.nvim test commands have separate settings. The installed Go adapter can report a debug run as skipped. Use `Space Tt` for a test result.
 
 The toggle also applies to the dedicated Python terminal and backend task shortcuts. It leaves Neovim itself, `:terminal`, `Space os`, language servers and Kulala requests unchanged. Those tools can have their own loaders. To share variables with all child processes, export them before opening Neovim. Keep secrets out of commands, output and Git.
@@ -137,12 +180,67 @@ Use `Space Bb` to toggle Dadbod UI, `Space Ba` to add a connection and `Space Bf
 
 Open the connection with Enter, choose **New query**, then press `i` and type `SELECT current_database();`. Press Esc, then `Space S` (uppercase S) to execute the buffer. With multiple statements, select just the intended lines with `V` and the movement keys before pressing `Space S`. **Saving can execute the entire buffer**, including writes. See the [Persian SQL lesson](docs/neovim-fa.html#database) for the read-only exercises and the [project guide](examples/README.md#query-postgresql-in-dadbod) for troubleshooting.
 
+### Choose a database and password source
+
+**Try the updated examples** with [the five-profile exercise](examples/README.md#try-saved-database-profiles). From `examples/`, run `python3 db/profiles.py file` to print four PostgreSQL profiles and one SQLite profile. The generated paths point to the current copy, including when you extract the ZIP elsewhere. You can use the examples in this checkout directly. Existing `.env` files are preserved. For file profiles, add the missing demo key `SHOP_DB_PASSWORD=shop_local` to each lab file you use.
+
+1. Install the database CLI. Use `Space Ba` for any installed Dadbod adapter with native authentication, or `Space Bp` (`:DBProfiles`) to open your private `stdpath("data")/db-profiles.json` template. Old `mysql-profiles.json` entries still load. Edit those with `:DBProfiles!`. Use unique names across both files.
+2. Keep the entries you need, edit their password-free URLs and choose one source per entry. Save with `:w` and restart Neovim. The sources below are interchangeable across supported clients.
+3. Press `Space Bb`, select the profile, press Enter, then choose **New query**. Try `SELECT 1;` with `Space S` on a SQL database or `PING` on Redis. Check the target before writing.
+
+```json
+{
+  "shop-shell": {
+    "url": "postgresql://shop@127.0.0.1:55432/shop_fastapi",
+    "env": "SHOP_DB_PASSWORD"
+  },
+  "shop-file": {
+    "url": "postgresql://shop@127.0.0.1:55432/shop_fastapi",
+    "env": "SHOP_DB_PASSWORD",
+    "file": "~/Projects/shop/.env"
+  },
+  "shop-keepass": {
+    "url": "mysql://shop@127.0.0.1:3306/shop",
+    "keepass": "shop"
+  },
+  "shop-vault": {
+    "url": "sqlserver://shop@127.0.0.1:1433/shop",
+    "vault": "secret/shop"
+  },
+  "local": { "url": "sqlite:///tmp/shop.sqlite" }
+}
+```
+
+| Source | Setup |
+| --- | --- |
+| Terminal | In zsh run the commands below. The password stays out of command history. Neovim and its children inherit the variable. |
+| File | Add `SHOP_DB_PASSWORD` to a trusted, gitignored file with mode `600`. Use an absolute path or `~/`. Put one `KEY=value` per line. Matching outer quotes are removed. A missing file or key fails the connection. |
+| KeePassXC | Enable [Secret Service integration](https://keepassxc.org/docs/KeePassXC_UserGuide) for a dedicated group. With that service active, run `secret-tool store --label="Shop database" nvim-db shop` and enter the password at the prompt. The lookup uses the attribute `nvim-db=shop`. |
+| Vault | Authenticate the Vault CLI. For `secret/shop`, the helper reads the `password` field at path `shop` on the `secret` KV mount with [vault kv get](https://developer.hashicorp.com/vault/docs/commands/kv/get). |
+
+```zsh
+read -rs 'SHOP_DB_PASSWORD?Database password > '
+print
+SHOP_DB_PASSWORD="$SHOP_DB_PASSWORD" nvim
+unset SHOP_DB_PASSWORD
+```
+
+Profiles are for Dadbod. A file profile reads the specified file on every client launch, independent of the current project and `Space oe`. The usual `DBUI_NAME` and `DBUI_URL` workflow still works with shell exports or `Space oe` for a project. Passwords in direct URLs can appear in history or process arguments. Keep real passwords out of URLs, JSON and Git.
+
+Password profiles require Linux and Python 3.9+. Use `scheme://user@host:port/database` with a simple hostname or IPv4 address. The port is optional. For Redis use a database number. The helper uses a private in-memory file for PostgreSQL and MySQL/MariaDB, and client environment variables for SQL Server, Redis/Rediss, ClickHouse and Snowflake (SnowSQL). For another native Dadbod adapter that accepts a password environment variable, add `"password_env": "CLIENT_PASSWORD"` using the variable its CLI actually reads. The name must end in `PASSWORD`, `_PWD` or `_TOKEN`. Clients with different login requirements need their native authentication. URL-only entries like SQLite use Dadbod directly.
+
+If a profile is missing, check `:messages`, unique names, JSON syntax and URL spelling. A mistyped adapter such as `postgre` is skipped so the other profiles can open. Use `postgresql` or `postgres`. For PostgreSQL with server identity verification, append `?sslmode=verify-full` and configure the trusted certificate in the client.
+
+### Migrations
+
 - `Space PM` opens the Alembic menu in the Python project. It supports current revision, history, autogenerated revisions and upgrade to head. The environment needs Alembic and the project needs its migration configuration.
 - `Space CM` asks for the EF Core migration target and startup project when several projects exist. Choose the project containing the migrations first, then the app that provides configuration. The command passes both `--project` and `--startup-project` and runs in the startup directory with its enabled environment. A single project fills both roles automatically. The choice made with `Space Cp` stays unchanged. It supports listing migrations, adding a migration and updating the database. It requires a working `dotnet ef` project or global tool.
 - Review generated migrations and verify the configured database. The menus ask for confirmation before applying updates.
 
 ## 9. Inspect or maintain the setup
 
+After changing examples, review and stage new demo files, then run `python3 scripts/refresh_workshop.py` from the configuration root. It updates the source previews and embedded ZIP in the Persian workshop. Run `python3 scripts/refresh_workshop.py --check` to detect stale copies. The script packages tracked example paths and files named in the preview lists. Review those paths for private data before sharing.
+
 Use `:checkhealth vim.lsp` to see attached servers, `:ConformInfo` to see formatters, `:Mason` to inspect tools and `:Lazy profile` to inspect startup. The automatic install list no longer requests Prisma, Svelte, GraphQL, Helm or Ansible servers. Existing installations are preserved. To restore one to the provisioning list, edit `lua/mohsen/plugins/lsp/mason.lua`.
 
-Use `:Lazy restore` to restore plugin versions from the lockfile on a new installation. For a rollback of the full configuration, restore your saved folder including its matching lockfile, then restart Neovim.
+See [plugin versions](#keep-plugin-versions-consistent) for installation, updates and restoration. For a rollback of the full configuration, restore your saved folder including its matching lockfile, then restart Neovim.
