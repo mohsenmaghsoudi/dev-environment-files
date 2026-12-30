@@ -177,7 +177,7 @@ Each API demonstrates the same setting. See `fastapi/app/main.py:22`, `flask/app
 
 ## Try saved database profiles
 
-Use this exercise with the current Neovim configuration, Linux, Python 3.9+, `psql` and `sqlite3`. Run from the copy of `examples/` you want to use. The generator prints JSON with paths for your current installation. It never reads passwords or writes your personal profiles. The four apps still use their own PostgreSQL settings. You can keep other databases in the same `Space Bp` file. Give each a unique name and separate credentials. Open **New query** under the desired connection in `Space Bb` to change targets. See the multi-database examples in section 8 of the English and Persian guides. The generator creates only the five lab connections.
+Use this exercise with the current Neovim configuration, Linux, Python 3.9+, `psql` and `sqlite3`. Run from the copy of `examples/` you want to use. The generator prints five profiles with paths for this copy. It never reads passwords or writes your personal profiles. You can keep other databases in the same `Space Bp` file. Give each a unique name. Open **New query** under the desired connection in `Space Bb` to change targets. To use the same password source for the API, follow [step 4](#4-start-an-api-with-the-same-password-source).
 
 ### 1. Prepare the local files
 
@@ -224,7 +224,34 @@ secret-tool lookup nvim-db nvim-shop >/dev/null && echo "Secret Service lookup O
 
 Launch `nvim` in the same shell after a successful check. Use `lab-fastapi-vault` or `lab-fastapi-keepass` for the first query. `Space oe` does not set the Vault server address. The full English and Persian guides in the configuration's `docs/` directory include private certificate setup, login options, MySQL and troubleshooting under section 8.
 
-If an entry is missing, check `:messages` and the scheme spelling. If a password lookup fails, check the selected key, absolute file path or manager access. Avoid printing passwords to diagnose a connection. With the API still stopped you can continue at step 2 below using your saved PostgreSQL profile.
+If an entry is missing, check `:messages` and the scheme spelling. If a password lookup fails, check the selected key, absolute file path or manager access. Avoid printing passwords to diagnose a connection. You can [query PostgreSQL](#query-postgresql-in-dadbod) with the API stopped.
+
+### 4. Start an API with the same password source
+
+Stop any server already running on the project's port. From `examples/`, choose **one** row after setting up the source above. For the terminal row in zsh, use `read -rs 'SHOP_DB_PASSWORD?Database password > '`, enter the demo password, then run `export SHOP_DB_PASSWORD` in the same shell. Run `unset SHOP_DB_PASSWORD` when finished.
+
+| Source | FastAPI command | Where the password comes from |
+| --- | --- | --- |
+| File | `python3 db/run.py fastapi file` | `SHOP_DB_PASSWORD` in `fastapi/.env` |
+| Terminal | `python3 db/run.py fastapi env` | The exported variable |
+| KeePassXC | `python3 db/run.py fastapi keepass` | Secret Service attribute `nvim-db=nvim-shop` |
+| Vault | `python3 db/run.py fastapi vault` | Field `password` at `secret/nvim-shop` |
+
+In another terminal, run `curl -fsS http://127.0.0.1:8000/health`. Expect `database` to be `shop_fastapi`. For Flask, Go or .NET, replace `fastapi` with `flask`, `go` or `dotnet` and use port 5000, 8091 or 5180 respectively. Press Ctrl+C to stop the API.
+
+`db/run.py` uses the same lab definitions as `db/profiles.py`. It reads the selected password once and passes it as `SHOP_DB_PASSWORD` to the local app and its child processes. File mode reads only that key. A missing password stops startup. The health request checks whether PostgreSQL accepts it. Restart after rotating the password. Keep the demo credentials local.
+
+The launcher is separate from your private `Space Bp` file. Editing that file changes Dadbod only. Regular application launches and F5 use `SHOP_DB_PASSWORD` when provided and otherwise retain the original local demo default. They do not look up an external manager automatically.
+
+### 5. Use separate manager entries for two databases
+
+The lab databases share the PostgreSQL role `shop`. To practice separate lookups, create two training entries with the same demo password. For KeePassXC use `nvim-shop-fastapi` and `nvim-shop-flask` as the two `nvim-db` attributes. For Vault use `secret/nvim-shop-fastapi` and `secret/nvim-shop-flask`. Each Vault entry needs a `password` field.
+
+```sh
+python3 db/profiles.py keepass --separate
+```
+
+Keep just the FastAPI and Flask entries if those are the two you prepared. Update any existing entries with those names. Save in `Space Bp`, restart, and run `SELECT current_database(), current_user;` in a new query under each connection. Expect `shop_fastapi` and `shop_flask`, both as `shop`. To launch FastAPI with the same key, run `python3 db/run.py fastapi keepass --separate`. For Vault use `vault` in both commands.
 
 ## Query PostgreSQL in Dadbod
 

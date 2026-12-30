@@ -12,10 +12,11 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 )
 
-const dsn = "postgresql://shop:shop_local@127.0.0.1:55432/shop_go?sslmode=disable"
+const dsn = "postgresql://shop@127.0.0.1:55432/shop_go?sslmode=disable"
 
 type Item struct {
 	ID       int    `json:"id"`
@@ -118,10 +119,16 @@ func handler(db *sql.DB) http.Handler {
 }
 
 func main() {
-	db, err := sql.Open("pgx", dsn)
+	config, err := pgx.ParseConfig(dsn)
 	if err != nil {
 		log.Fatal(err)
 	}
+	password, ok := os.LookupEnv("SHOP_DB_PASSWORD")
+	if !ok {
+		password = "shop_local"
+	}
+	config.Password = password
+	db := stdlib.OpenDB(*config)
 	defer func() {
 		if err := db.Close(); err != nil {
 			log.Print(err)

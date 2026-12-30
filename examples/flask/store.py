@@ -1,9 +1,11 @@
 """Small PostgreSQL store for the local inventory exercise."""
 
+import os
+
 import psycopg
 from psycopg.rows import dict_row
 
-DSN = "postgresql://shop:shop_local@127.0.0.1:55432/shop_flask"
+DSN = "postgresql://shop@127.0.0.1:55432/shop_flask"
 
 
 def stock(quantity: int) -> str:
@@ -17,7 +19,8 @@ def stock(quantity: int) -> str:
 
 
 def query(sql: str, values: tuple = ()):
-    with psycopg.connect(DSN, row_factory=dict_row) as db:
+    password = os.environ.get("SHOP_DB_PASSWORD", "shop_local")
+    with psycopg.connect(DSN, password=password, row_factory=dict_row) as db:
         return db.execute(sql, values).fetchone()
 
 

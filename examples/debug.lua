@@ -1,10 +1,10 @@
 -- Only for disposable headless sessions launched by debug.sh.
 assert(#vim.api.nvim_list_uis() == 0)
 local projects = {
-  fastapi = { port = 8000, profile = "FastAPI (Uvicorn)", target = "app.main:app", inside = 10 },
-  flask = { port = 5000, profile = "Flask", target = "app", inside = 10 },
-  go = { port = 8091, profile = "Debug", inside = 27 },
-  dotnet = { port = 5180, profile = "Inventory", inside = 76 },
+  fastapi = { port = 8000, profile = "FastAPI (Uvicorn)", target = "app.main:app", inside = 12 },
+  flask = { port = 5000, profile = "Flask", target = "app", inside = 12 },
+  go = { port = 8091, profile = "Debug", inside = 28 },
+  dotnet = { port = 5180, profile = "Inventory", inside = 79 },
 }
 local name = vim.fn.fnamemodify(vim.fn.getcwd(), ":t")
 local project = assert(projects[name])

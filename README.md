@@ -187,6 +187,8 @@ Open the connection with Enter, choose **New query**, then press `i` and type `S
 
 ### Choose a database and password source
 
+Follow the [Persian walkthrough](docs/neovim-fa.html#password-lab) or [choose a project and password source in the workshop](docs/backend-lab-fa.html#profiles). The examples cover a local file, terminal exports, KeePassXC and Vault. After preparing a source, you can [run the API with that source](examples/README.md#4-start-an-api-with-the-same-password-source) and verify its database with `/health`. Dadbod and the application connect independently.
+
 **Try the updated examples** with [the five-profile exercise](examples/README.md#try-saved-database-profiles). From `examples/`, run `python3 db/profiles.py file` to print four PostgreSQL profiles and one SQLite profile. The generated paths point to the current copy, including when you extract the ZIP elsewhere. You can use the examples in this checkout directly. Existing `.env` files are preserved. For file profiles, add the missing demo key `SHOP_DB_PASSWORD=shop_local` to each lab file you use.
 
 1. Install the database CLI. Use `Space Ba` for any installed Dadbod adapter with native authentication, or `Space Bp` (`:DBProfiles`) to open your private `stdpath("data")/db-profiles.json` template. Old `mysql-profiles.json` entries still load. Edit those with `:DBProfiles!`. Use unique names across both files.

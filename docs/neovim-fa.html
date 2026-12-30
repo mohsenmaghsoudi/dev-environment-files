@@ -254,18 +254,116 @@ SHOP_LABEL=terminal nvim main.js</pre></div>
 </section>
 <section id="database"><h2><span>۰۸</span><a href="#database">اتصال به پایگاه داده و مدیریت مهاجرت‌ها</a></h2>
 <h3 id="db-profiles">انتخاب پایگاه داده و محل نگهداری رمز</h3>
+<p><a class="lesson" href="#password-lab">شروع تمرین با چهار روش دریافت رمز</a></p>
 <p><a class="lesson" href="#multi-db">چند پایگاه داده در یک فایل پروفایل</a></p>
 <p><a class="lesson" href="#external-passwords">راهنمای اتصال به Vault و KeePassXC برای چند پایگاه داده</a></p>
-<h4>تمرین با نمونه‌های خودت</h4>
-<p>اگر پوشهٔ نمونه‌ها را در تنظیمات داری، نیازی به دانلود دوباره نیست. پس از آماده‌سازی اولیه، دستورهای زیر را از نسخه‌ای که استفاده می‌کنی اجرا کن. فایل‌های قبلی دست‌نخورده می‌مانند. اگر کلید <code dir="ltr">SHOP_DB_PASSWORD=shop_local</code> در فایل قدیمی نیست، فقط همین خط را اضافه کن. این رمز فقط برای تمرین روی کانتینر محلی است.</p>
+<h3 id="password-lab">تمرین گام‌به‌گام با FastAPI و چهار روش دریافت رمز</h3>
+<p>هدف این است که در پنل Neovim نام بانک <code dir="ltr">shop_fastapi</code> و نام کاربر <code dir="ltr">shop</code> را ببینی. بعد می‌توانی با همان منبع رمز، خود برنامه را اجرا کنی و نتیجه را در <code dir="ltr">/health</code> ببینی.</p>
+<p><a class="lesson" href="backend-lab-fa.html#profiles">تمرین تعاملی برای FastAPI، Flask، Go و دات‌نت</a> را باز کن تا با انتخاب پروژه و روش، دستورها و JSON مناسب همان پروژه را ببینی.</p>
+<p><strong>از کجا شروع کنم؟</strong> ابتدا گام ۱ را انجام بده. در گام ۲ فقط <a href="#lab-file">فایل محلی</a>، <a href="#lab-terminal">ترمینال</a>، <a href="#lab-keepass">KeePassXC</a> یا <a href="#lab-vault">Vault</a> را انتخاب کن. سپس به <a href="#lab-connect">گام ۳</a> برو. برای بار اول فایل محلی ساده‌تر است.</p>
+<h4>۱. پایگاه دادهٔ تمرینی را روشن کن</h4>
+<p>اگر هنوز نمونه‌ها را آماده نکرده‌ای، Docker را روشن کن و در پوشهٔ <code dir="ltr">~/.config/nvim/examples</code> یک بار <code dir="ltr">bash prepare.sh</code> را اجرا کن. برای دفعات بعد این دستورها کافی است. در این راهنما همهٔ فرمان‌های ترمینال را از پوشهٔ <code dir="ltr">examples</code> اجرا کن.</p>
 <div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">cd ~/.config/nvim/examples
 docker compose up -d --wait postgres
-for dir in fastapi flask go dotnet/Shop; do
-  test -e "$dir/.env" || (umask 077 &amp;&amp; cp "$dir/.env.example" "$dir/.env")
-done
-python3 db/profiles.py file</pre></div>
-<p>خروجی JSON را کپی کن. با <kbd dir="ltr">Space Bp</kbd> الگوی ذخیره‌نشده را جایگزین کن یا ورودی‌ها را به شیء موجود اضافه کن. با <code dir="ltr">:w</code> ذخیره کن و Neovim را دوباره باز کن. در <kbd dir="ltr">Space Bb</kbd> روی <code dir="ltr">lab-fastapi-file</code> و سپس <strong>New query</strong> کلید Enter بزن. با <code dir="ltr">SELECT current_database();</code> و <kbd dir="ltr">Space S</kbd> باید <code dir="ltr">shop_fastapi</code> را ببینی. همین کار را برای Flask، Go و دات‌نت تکرار کن. برای <code dir="ltr">lab-sqlite</code> ابزار <code dir="ltr">sqlite3</code> لازم است. با <code dir="ltr">SELECT 6 * 7;</code> باید ۴۲ ببینی.</p>
-<p>برای منبع دیگر، در دستور آخر به جای <code dir="ltr">file</code> از <code dir="ltr">env</code>، <code dir="ltr">keepass</code> یا <code dir="ltr">vault</code> استفاده کن. نام ورودی تمرینی KeePassXC برابر <code dir="ltr">nvim-shop</code> و مسیر Vault برابر <code dir="ltr">secret/nvim-shop</code> است. <a class="lesson" href="backend-lab-fa.html#profiles">در کارگاه، منبع رمز و پروژه را انتخاب کن</a>. اگر اتصالی دیده نشد، با <code dir="ltr">:messages</code> نام تکراری یا اشتباه در نوع پایگاه را بررسی کن. برای پایگاه شخصی از الگوی زیر استفاده کن.</p>
+psql --version</pre></div>
+<p>برای اجرای SQL فقط PostgreSQL باید روشن باشد. نام کاربر این آزمایش <code dir="ltr">shop</code> و رمز عمومی آن <code dir="ltr">shop_local</code> است. این رمز را فقط در محیط تمرینی استفاده کن. هیچ رمز شخصی یا توکن Vault را داخل JSON یا آدرس اتصال ننویس.</p>
+<h4 id="lab-file">۲ الف. فایل محلی پروژه</h4>
+<p>این فرمان فایل موجود را حفظ می‌کند. اگر فایل نداری، الگو را با دسترسی محدود کپی می‌کند.</p>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">test -e fastapi/.env || (umask 077 &amp;&amp; cp fastapi/.env.example fastapi/.env)
+nvim fastapi/.env</pre></div>
+<p>اگر کلید زیر وجود ندارد، با <kbd dir="ltr">i</kbd> آن را در خط تازه اضافه کن. کلید تکراری نساز. سپس <kbd dir="ltr">Esc</kbd> و <code dir="ltr">:wq</code> را بزن.</p>
+<div class="snippet" dir="ltr"><div class="tools">fastapi/.env<button class="copy">کپی</button></div><pre dir="ltr">SHOP_DB_PASSWORD=shop_local</pre></div>
+<p>در این JSON، <code dir="ltr">file</code> مسیر فایل است و <code dir="ltr">env</code> نام کلیدی است که از آن خوانده می‌شود. اگر پوشهٔ پروژه جای دیگری است، مسیر را عوض کن. این پروفایل به <code dir="ltr">DBUI_URL</code> و <kbd dir="ltr">Space oe</kbd> نیاز ندارد.</p>
+<div class="snippet" dir="ltr"><div class="tools">Space Bp · db-profiles.json<button class="copy">کپی</button></div><pre dir="ltr">{
+  "lab-fastapi-file": {
+    "url": "postgresql://shop@127.0.0.1:55432/shop_fastapi",
+    "env": "SHOP_DB_PASSWORD",
+    "file": "~/.config/nvim/examples/fastapi/.env"
+  }
+}</pre></div>
+<p><a href="#lab-connect">ادامه با پروفایل lab-fastapi-file</a></p>
+<h4 id="lab-terminal">۲ ب. متغیر ترمینال بدون فایل</h4>
+<p>در یک ترمینال تازه با پوستهٔ <code dir="ltr">zsh</code> رمز تمرین را در اعلان مخفی وارد کن. با این روش برنامه‌های فرزند همین ترمینال هم متغیر را دریافت می‌کنند. برای گام بعدی در همین ترمینال بمان.</p>
+<div class="snippet" dir="ltr"><div class="tools">zsh<button class="copy">کپی</button></div><pre dir="ltr">read -rs 'SHOP_DB_PASSWORD?PostgreSQL password &gt; '
+print
+export SHOP_DB_PASSWORD
+test -n "$SHOP_DB_PASSWORD" &amp;&amp; echo 'Variable OK'</pre></div>
+<p>چون <code dir="ltr">file</code> در پروفایل وجود ندارد، رمز از محیطی می‌آید که Neovim را در آن باز کرده‌ای. بعد از بستن برنامه و ویرایشگر، <code dir="ltr">unset SHOP_DB_PASSWORD</code> را اجرا کن.</p>
+<div class="snippet" dir="ltr"><div class="tools">Space Bp · db-profiles.json<button class="copy">کپی</button></div><pre dir="ltr">{
+  "lab-fastapi-env": {
+    "url": "postgresql://shop@127.0.0.1:55432/shop_fastapi",
+    "env": "SHOP_DB_PASSWORD"
+  }
+}</pre></div>
+<p><a href="#lab-connect">ادامه با پروفایل lab-fastapi-env</a></p>
+<h4 id="lab-keepass">۲ پ. رمز در KeePassXC</h4>
+<ol><li>با <a href="#keepassxc">راهنمای نصب و فعال‌سازی</a>، سرویس Secret Service را روشن کن. در پایگاه KeePassXC گروهی به نام <code dir="ltr">Neovim</code> بساز و فقط همین گروه را در اختیار سرویس قرار بده. قفل پایگاه را باز نگه دار.</li>
+<li>اگر شناسهٔ <code dir="ltr">nvim-shop</code> را از قبل ساخته‌ای، از فرمان ذخیره بگذر. برای شناسهٔ تازه، دستور زیر را بزن و در اعلان، رمز PostgreSQL یعنی <code dir="ltr">shop_local</code> را وارد کن. رمز اصلی KeePassXC را وارد نکن.</li></ol>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">secret-tool store --label="Inventory lab" nvim-db nvim-shop</pre></div>
+<p>ورودی را در گروه تمرین پیدا کن. اگر آن را نمی‌بینی، ممکن است سرویس دیگری فعال باشد. فرمان زیر باید بدون نمایش رمز، <code dir="ltr">Lookup OK</code> چاپ کند.</p>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">secret-tool lookup nvim-db nvim-shop &gt;/dev/null &amp;&amp; echo "Lookup OK"</pre></div>
+<p>مقدار <code dir="ltr">keepass</code> باید با شناسهٔ بعد از <code dir="ltr">nvim-db</code> یکی باشد. عنوان نمایشی ورودی می‌تواند متفاوت باشد.</p>
+<div class="snippet" dir="ltr"><div class="tools">Space Bp · db-profiles.json<button class="copy">کپی</button></div><pre dir="ltr">{
+  "lab-fastapi-keepass": {
+    "url": "postgresql://shop@127.0.0.1:55432/shop_fastapi",
+    "keepass": "nvim-shop"
+  }
+}</pre></div>
+<p><a href="#lab-connect">ادامه با پروفایل lab-fastapi-keepass</a></p>
+<h4 id="lab-vault">۲ ت. رمز در HashiCorp Vault</h4>
+<p>برای این روش به سرور تمرینی Vault و ابزار خط فرمان آن نیاز داری. ابتدا طبق <a href="#vault-server">راهنمای اتصال و ورود</a> نشانی معتبر را در <code dir="ltr">VAULT_ADDR</code> بگذار، <code dir="ltr">vault status</code> را بررسی کن و با روش مجاز وارد شو. توکن ورود به Vault با رمز PostgreSQL فرق دارد.</p>
+<p>اگر رکورد آماده است، مستقیم به فرمان خواندن برو. فقط اگر اجازهٔ ساخت در مخزن آزمایشی <code dir="ltr">secret</code> از نوع KV v2 داری، می‌توانی رکورد جدید بسازی. گزینهٔ <a href="https://developer.hashicorp.com/vault/docs/commands/kv/put"><code dir="ltr">-cas=0</code></a> از جایگزینی رکورد موجود جلوگیری می‌کند. این فرمان برای رمز عمومی همین تمرین است.</p>
+<div class="snippet" dir="ltr"><div class="tools">KV v2 · اختیاری<button class="copy">کپی</button></div><pre dir="ltr">printf %s shop_local | vault kv put -mount=secret -cas=0 nvim-shop password=-</pre></div>
+<p>در همان ترمینال، خواندن فیلد <code dir="ltr">password</code> را در مسیر <code dir="ltr">secret/nvim-shop</code> امتحان کن. <code dir="ltr">Lookup OK</code> یعنی دسترسی خواندن داری. برای بررسی خود رمز، گام ۳ را انجام بده.</p>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">vault kv get -mount=secret -field=password nvim-shop &gt;/dev/null &amp;&amp; echo "Lookup OK"</pre></div>
+<div class="snippet" dir="ltr"><div class="tools">Space Bp · db-profiles.json<button class="copy">کپی</button></div><pre dir="ltr">{
+  "lab-fastapi-vault": {
+    "url": "postgresql://shop@127.0.0.1:55432/shop_fastapi",
+    "vault": "secret/nvim-shop"
+  }
+}</pre></div>
+<h4 id="lab-connect">۳. پروفایل انتخابی را ذخیره کن و به بانک وصل شو</h4>
+<p>کادر JSON همان روش را کپی کن. در ترمینال مرحلهٔ قبلی دستور زیر را بزن.</p>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">nvim fastapi/app/main.py</pre></div>
+<ol><li>صفحه‌کلید را انگلیسی کن و <kbd dir="ltr">Esc</kbd> را بزن. برای <kbd dir="ltr">Space Bp</kbd> به‌ترتیب فاصله، <kbd dir="ltr">Shift+B</kbd> و <kbd dir="ltr">p</kbd> را بزن. فایل خصوصی پروفایل‌ها باز می‌شود.</li>
+<li>اگر فایل تازه است و فقط الگوی اولیه را می‌بینی، با <kbd dir="ltr">ggdG</kbd> آن را پاک کن، <kbd dir="ltr">i</kbd> را بزن و JSON را بچسبان. اگر قبلاً پروفایل ساخته‌ای، ورودی‌های قبلی را نگه دار. فقط عضو داخل آکولاد بیرونی را با ویرگول مناسب اضافه کن. <a href="#lab-two">نمونهٔ دو اتصال</a> را ببین.</li>
+<li>با <kbd dir="ltr">Esc</kbd> و <code dir="ltr">:w</code> ذخیره کن. پس از ذخیرهٔ کارها، با <code dir="ltr">:qa</code> خارج شو و از همان ترمینال دوباره <code dir="ltr">nvim fastapi/app/main.py</code> را اجرا کن.</li>
+<li>برای <kbd dir="ltr">Space Bb</kbd> فاصله، <kbd dir="ltr">Shift+B</kbd> و <kbd dir="ltr">b</kbd> را بزن. روی نام پروفایل انتخابی، مثلاً <code dir="ltr">lab-fastapi-keepass</code>، <kbd dir="ltr">Enter</kbd> بزن. سپس روی <code dir="ltr">New query</code> هم <kbd dir="ltr">Enter</kbd> بزن. اگر پروفایل را نمی‌بینی، <code dir="ltr">:messages</code> را بررسی کن.</li>
+<li>در پنجرهٔ SQL با <kbd dir="ltr">i</kbd> عبارت زیر را بنویس. سپس <kbd dir="ltr">Esc</kbd> و <kbd dir="ltr">Space S</kbd> را بزن.</li></ol>
+<div class="snippet" dir="ltr"><div class="tools">SQL<button class="copy">کپی</button></div><pre dir="ltr">SELECT current_database(), current_user;</pre></div>
+<p><strong>نتیجهٔ درست</strong> یک ردیف با <code dir="ltr">shop_fastapi | shop</code> است. با <kbd dir="ltr">Ctrl+w w</kbd> بین دستور و خروجی جابه‌جا شو. برای دیدن کالاها، کوئری <code dir="ltr">SELECT * FROM inventory;</code> را امتحان کن. خالی بودن جدول قبل از ثبت اولین کالا طبیعی است.</p>
+<h4 id="lab-api">۴. خود FastAPI را با همان منبع رمز اجرا کن</h4>
+<p>پنل SQL و برنامه دو اتصال جدا دارند. برای تمرین برنامه، سرور قبلی را ببند. از پوشهٔ <code dir="ltr">examples</code> در همان ترمینال، فقط دستور مربوط به روش انتخابی را اجرا کن. برای ورود به ترمینال می‌توانی پس از ذخیرهٔ کارها با <code dir="ltr">:qa</code> از Neovim خارج شوی.</p>
+<div class="snippet" dir="ltr"><div class="tools">فایل محلی<button class="copy">کپی</button></div><pre dir="ltr">python3 db/run.py fastapi file</pre></div>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">python3 db/run.py fastapi env</pre></div>
+<div class="snippet" dir="ltr"><div class="tools">KeePassXC<button class="copy">کپی</button></div><pre dir="ltr">python3 db/run.py fastapi keepass</pre></div>
+<div class="snippet" dir="ltr"><div class="tools">Vault<button class="copy">کپی</button></div><pre dir="ltr">python3 db/run.py fastapi vault</pre></div>
+<p>در یک ترمینال دوم، بعد از شروع سرور اجرا کن.</p>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">curl -fsS http://127.0.0.1:8000/health</pre></div>
+<p>مقدار <code dir="ltr">database</code> باید <code dir="ltr">shop_fastapi</code> باشد. با <kbd dir="ltr">Ctrl+C</kbd> در ترمینال اول برنامه را ببند. اگر رمز تغییر کرد، برنامه را دوباره اجرا کن. برای Flask، Go و دات‌نت، نام پروژه و درگاه را در <a href="backend-lab-fa.html#profiles">کارگاه تعاملی</a> انتخاب کن.</p>
+<p>اسکریپت <code dir="ltr">db/run.py</code> از تنظیمات نمونه استفاده می‌کند و فایل شخصی <kbd dir="ltr">Space Bp</kbd> را نمی‌خواند. رمز را در <code dir="ltr">SHOP_DB_PASSWORD</code> به برنامه می‌دهد و اگر منبع خالی یا در دسترس نباشد، اجرا را متوقف می‌کند. در حالت <code dir="ltr">file</code> فقط همین کلید را می‌خواند. اجرای معمولی و <kbd dir="ltr">F5</kbd> در نبود این متغیر از رمز پیش‌فرض آزمایش استفاده می‌کنند. برای امتحان کردن Vault یا KeePassXC از دستورهای بالا استفاده کن.</p>
+<h4 id="lab-two">۵. دو بانک در یک پنل با دو ورودی KeePassXC</h4>
+<p>برای FastAPI و Flask دو شناسهٔ جدا بساز. فقط دستور مربوط به شناسه‌ای را اجرا کن که هنوز وجود ندارد. در هر اعلان رمز تمرینی <code dir="ltr">shop_local</code> را وارد کن. هر دو بانک محلی از حساب <code dir="ltr">shop</code> استفاده می‌کنند. در پروژه‌های واقعی هر حساب می‌تواند رمز خودش را داشته باشد.</p>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">secret-tool store --label="FastAPI lab" nvim-db nvim-shop-fastapi</pre></div>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">secret-tool store --label="Flask lab" nvim-db nvim-shop-flask</pre></div>
+<p>هر دو عضو در یک شیء JSON قرار می‌گیرند. اگر از قبل <code dir="ltr">lab-fastapi-keepass</code> داری، مقدار <code dir="ltr">keepass</code> همان عضو را تغییر بده. نام تکراری نساز.</p>
+<div class="snippet" dir="ltr"><div class="tools">Space Bp · db-profiles.json<button class="copy">کپی</button></div><pre dir="ltr">{
+  "lab-fastapi-keepass": {
+    "url": "postgresql://shop@127.0.0.1:55432/shop_fastapi",
+    "keepass": "nvim-shop-fastapi"
+  },
+  "lab-flask-keepass": {
+    "url": "postgresql://shop@127.0.0.1:55432/shop_flask",
+    "keepass": "nvim-shop-flask"
+  }
+}</pre></div>
+<p>پس از ذخیره و باز کردن دوبارهٔ Neovim، در <kbd dir="ltr">Space Bb</kbd> زیر هر نام یک <code dir="ltr">New query</code> باز کن. با کوئری گام ۳، یک بار <code dir="ltr">shop_fastapi</code> و بار دیگر <code dir="ltr">shop_flask</code> را می‌بینی. هر پنجرهٔ SQL به اتصال قبلی خودش وصل می‌ماند.</p>
+<p>برای اجرای خود برنامه با شناسه‌های جدا، گزینهٔ <code dir="ltr">--separate</code> را هم بده. برای Vault همین گزینه از مسیرهای <code dir="ltr">secret/nvim-shop-fastapi</code> و <code dir="ltr">secret/nvim-shop-flask</code> استفاده می‌کند. پیش از اجرا رکورد مربوط به هر بانک را آماده کن.</p>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">python3 db/run.py fastapi keepass --separate</pre></div>
+<p>اگر می‌خواهی JSON هر چهار پروژه و SQLite را یک‌جا بسازی، دستور زیر فقط تنظیمات را چاپ می‌کند. در روش Vault به جای <code dir="ltr">keepass</code> بنویس <code dir="ltr">vault</code>. برای شناسهٔ مشترک، <code dir="ltr">--separate</code> را بردار. در روش <code dir="ltr">file</code> فایل محلی هر پروژه باید کلید <code dir="ltr">SHOP_DB_PASSWORD</code> را داشته باشد. در روش <code dir="ltr">env</code> متغیر ترمینال مشترک است.</p>
+<div class="snippet" dir="ltr"><div class="tools">ترمینال<button class="copy">کپی</button></div><pre dir="ltr">python3 db/profiles.py keepass --separate</pre></div>
+<p>برای <code dir="ltr">lab-sqlite</code> ابزار <code dir="ltr">sqlite3</code> را نصب کن. با <code dir="ltr">SELECT 6 * 7;</code> باید عدد ۴۲ را ببینی. این اتصال به رمز و کانتینر نیاز ندارد.</p>
+<h3>ساخت پروفایل برای پروژهٔ شخصی</h3>
 <p>اول ابزار خط فرمان پایگاه داده را نصب کن. برای PostgreSQL به <code dir="ltr">psql</code> نیاز داری. اگر خود ابزار احراز هویت را انجام می‌دهد، برای هر آداپتور نصب‌شدهٔ Dadbod می‌توانی از <kbd dir="ltr">Space Ba</kbd> استفاده کنی. برای جدا نگه داشتن رمز از آدرس، مراحل زیر را انجام بده.</p>
 <h4>۱. پروفایل بساز</h4>
 <p>در حالت عادی <kbd dir="ltr">Space Bp</kbd> را بزن یا <code dir="ltr">:DBProfiles</code> را اجرا کن. اولین بار نمونهٔ زیر را می‌بینی. فقط اتصال‌های لازم را نگه دار، نام و آدرس را تغییر بده و برای هر اتصال یک روش انتخاب کن. نام‌ها باید یکتا باشند. رمز واقعی را در JSON یا در آدرس ننویس. فایل قدیمی MySQL هم خوانده می‌شود و با <code dir="ltr">:DBProfiles!</code> باز می‌شود.</p>

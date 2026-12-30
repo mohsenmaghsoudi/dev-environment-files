@@ -1,9 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
-const string connection =
-    "Host=127.0.0.1;Port=55432;Database=shop_dotnet;Username=shop;Password=shop_local";
-builder.Services.AddDbContext<ShopDb>(options => options.UseNpgsql(connection));
+var connection = new Npgsql.NpgsqlConnectionStringBuilder(
+    "Host=127.0.0.1;Port=55432;Database=shop_dotnet;Username=shop")
+{
+    Password = Environment.GetEnvironmentVariable("SHOP_DB_PASSWORD") ?? "shop_local",
+};
+builder.Services.AddDbContext<ShopDb>(options => options.UseNpgsql(connection.ConnectionString));
 var app = builder.Build();
 
 app.MapGet("/health", async (ShopDb db) =>
