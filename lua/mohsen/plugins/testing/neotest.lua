@@ -165,13 +165,16 @@ return {
 			end)
 
 			add("neotest-python", function()
-				-- The adapter also calls base.get_root during discovery and execution.
-				require("neotest-python.base").get_root = python.project_root
+				-- File discovery and execution must use the same fallback as spec.cwd.
+				require("neotest-python.base").get_root = python.root
 				local adapter = require("neotest-python")({
 					runner = "pytest",
 					python = util.python_for_tests,
 					dap = { justMyCode = false },
 				})
+				-- Only claim directories with Python markers for project-wide discovery.
+				-- Otherwise Python would also claim every Go and .NET directory.
+				adapter.root = python.project_root
 				return test_env.with_env(adapter, python.root)
 			end)
 

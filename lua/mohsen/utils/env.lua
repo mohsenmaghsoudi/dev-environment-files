@@ -1,6 +1,15 @@
 local M = {}
 local enabled = {}
 
+-- A standalone file belongs to its own directory, even when :pwd is elsewhere.
+function M.source_dir(source)
+  local path = type(source) == "string" and source or vim.api.nvim_buf_get_name(source)
+  if path == "" then
+    return vim.fn.getcwd()
+  end
+  return vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)
+end
+
 function M.root()
   local ft = vim.bo.filetype
   if ft == "python" then

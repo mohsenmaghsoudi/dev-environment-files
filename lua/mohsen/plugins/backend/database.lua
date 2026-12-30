@@ -28,23 +28,17 @@ local function sync_project(root)
     original = vim.g.dbs
   end
   project = entry
+  local name
   if entry then
     local dbs = vim.deepcopy(original or {})
-    require("mohsen.utils.db_profiles").add(dbs, entry.name, entry.url, true)
+    name = require("mohsen.utils.db_profiles").add(dbs, entry.name, entry.url, true)
     vim.g.dbs = dbs
   else
     vim.g.dbs = original
   end
 
-  -- Dadbod caches connections even after closing the drawer. Refresh that
-  -- list without resetting existing SQL buffers or changing their targets.
   if vim.fn.exists("*db_ui#drawer#get") == 1 then
-    vim.cmd([[
-      if !empty(db_ui#drawer#get())
-        call db_ui#drawer#get().dbui.populate_dbs()
-        call db_ui#drawer#get().render()
-      endif
-    ]])
+    vim.fn["mohsen#dbui#refresh"](name or "", entry and entry.url or "")
   end
 end
 

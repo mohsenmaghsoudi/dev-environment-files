@@ -273,6 +273,9 @@ local function verify()
   check_settings(false)
 
   -- Compile and run the selected Go commands, including a change of package.
+  -- Keep Go's VCS stamping inside the fixture even if a parent has a .git marker.
+  local git = vim.system({ "git", "init", "--quiet", tmp }, { text = true }):wait()
+  assert(git.code == 0, git.stderr)
   local task
   tasks.start = function(...)
     task = start(...)

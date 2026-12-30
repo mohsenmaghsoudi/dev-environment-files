@@ -52,6 +52,17 @@ local function verify()
   assert(not env.values(root .. "/other"))
   check_panel(true)
   press("Bb")
+  -- The drawer caches the connection separately from connections_list().
+  -- Inspect it without asking a database client to connect.
+  for _, name in ipairs({ "Project", "project" }) do
+    local url = "sqlite://" .. root .. "/" .. name .. ".sqlite"
+    vim.fn.writefile({ "SHOP_LABEL=workshop", "DBUI_NAME=project", "DBUI_URL=" .. url }, root .. "/.env")
+    press("Bb")
+    check_panel(true)
+    local target = vim.fn.eval([[db_ui#drawer#get().dbui.dbs['project (.env)_g:dbs'].url]])
+    assert(target == vim.fn["db_ui#resolve"](url), "Drawer kept the previous target after a case-only change")
+    press("Bb")
+  end
   launch("workshop")
   vim.fn.writefile({ "SHOP_LABEL=edited" }, root .. "/.env")
   launch("edited")

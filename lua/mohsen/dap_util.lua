@@ -42,7 +42,11 @@ end
 -- ────────────────────────────────────────────────────────────
 -- Use the same interpreter for tests and debug sessions.
 function M.python_for_tests(root)
-  local python = require("mohsen.utils.python").project_python(root)
+  local resolver = require("mohsen.utils.python")
+  -- The adapter runs Poetry, Pipenv and uv relative to the process cwd.
+  -- Never let those commands pick a different project's environment.
+  if root ~= vim.uv.cwd() then return { resolver.executable(root) } end
+  local python = resolver.project_python(root)
   if python then return { python } end
   -- Keep the adapter's Poetry, Pipenv and uv discovery for other layouts.
   return require("neotest-python.base").get_python_command(root)

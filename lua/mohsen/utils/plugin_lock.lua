@@ -41,14 +41,16 @@ end
 -- triggers a second install. Manual Lazy commands keep their normal behavior.
 function M.setup(spec, opts)
   local original, temporary
-  local function use_lock(file)
-    require("lazy.core.config").options.lockfile = file
-    -- Lazy caches revisions across install passes and subsequent :Lazy restore.
+  local function reload_lock()
     local cache = package.loaded["lazy.manage.lock"]
     if cache then
       cache._loaded = false
       cache.load()
     end
+  end
+  local function use_lock(file)
+    require("lazy.core.config").options.lockfile = file
+    reload_lock()
   end
 
   local event = vim.api.nvim_create_autocmd("User", {
@@ -69,6 +71,12 @@ function M.setup(spec, opts)
   if not ok then
     error(err)
   end
+  -- Git may replace the file while this session is open. Refresh before
+  -- Lazy chooses checkout revisions and writes the result back to disk.
+  vim.api.nvim_create_autocmd("User", {
+    pattern = "LazyRestorePre",
+    callback = reload_lock,
+  })
   if temporary then
     local matches, report = M.check()
     if not matches then

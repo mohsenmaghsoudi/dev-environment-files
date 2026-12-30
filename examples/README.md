@@ -61,7 +61,9 @@ From `examples/`, run this check with the configured Neovim and Python 3. It nee
 nvim --headless -i NONE -n "+luafile isolation.lua"
 ```
 
-Expect a plugin count and `Project isolation checks passed`. The check compares installed Git commits with `lazy-lock.json`, reports unused plugin directories and uses temporary projects A and B. Startup installation works on a temporary lockfile and verifies the result. Inspect unused entries in `:Lazy` before deciding what to keep. It inspects debugger requests without starting a server, checks empty overrides in an explicit debug file, keeps the selected interpreter after wiping the selection buffer and verifies a nested package cannot inherit its parent's enabled file. If commits differ, review the lockfile, run `:Lazy restore`, restart and confirm with `:PluginCheck`. Keep the tested lockfile in Git when updating the configuration.
+Expect a plugin count and `Project isolation checks passed`. Each scenario creates fresh temporary projects. The check inspects debugger requests without starting a server, tests empty overrides and interpreter selection, and verifies that a nested package ignores its parent's enabled file. It also checks a Python test in project B with only a Git marker while project A has a local `.venv`. Both a normal test and a debug launch must use B's interpreter selection and environment.
+
+The check compares installed commits with `lazy-lock.json` and reports unused directories. Inspect them in `:Lazy`. Startup installation uses a temporary copy of the lockfile. If a pull changed the configuration, restart first. Review local plugin edits, run `:Lazy restore` to read the current pins from disk, restart and confirm with `:PluginCheck`. Keep the tested lockfile in Git.
 
 For a manual check, run the following from `examples/`. Review the local FastAPI file before enabling it.
 
@@ -73,6 +75,8 @@ SHOP_LABEL=terminal nvim fastapi/app/main.py flask/app.py
 1. In FastAPI press `Space oe`, then `Space ox` and enter `printenv SHOP_LABEL`. Expect `workshop` with the supplied template.
 2. Return to the source window, run `:next` and repeat the command in Flask without enabling its file. Expect `terminal`. Check `Space Pe` in each project after preparation. Selecting with `Space Pv` leaves the terminal environment alone. Explicit deactivation can clear inherited virtual environment markers.
 3. Return to the source window and run `:previous`. FastAPI still prints `workshop`. Start Neovim from a shell without project secrets when working across projects. Exported variables remain shared.
+
+After preparing the examples, open `:edit flask/tests/test_stock.py` from that session. Press `Space Pe` to check the Flask interpreter, then `Space TT` to run the open file. `Space Ta` runs the working directory. For an external environment outside the working directory, select it with `Space Pv`.
 
 ## Load a project .env
 
@@ -108,7 +112,7 @@ nvim app/main.py
 **Check the result** — Press `Space PU`, clear the prompt with `Ctrl+u`, enter `app.main:app` and press Enter. In the code window run `:e +2 requests.http` and press `Space Hs`. The label should be `workshop` with the template or `terminal` with the exports above. All four APIs return the database name and label. With neither source, the label defaults to `local`. If you already have a Go file from an older copy, add `SHOP_LABEL=workshop` to `go/.env` if missing.
 
 - The toggle applies per project for this session. File values override matching exports for new launches. Other exports remain available. Stop the service with `Space ot` → Enter → Stop, then use its launch key again. This works for Go with the toggle on or off.
-- `DBUI_NAME` and `DBUI_URL` configure Dadbod. The apps and migrations have their own connections. Reopen `Space Bb` from the source file after edits. Choose the entry ending in `(.env)` if both connections appear. Existing SQL buffers keep their original connection.
+- `DBUI_NAME` and `DBUI_URL` configure Dadbod. The apps and migrations have their own connections. Reopen `Space Bb` from the source file after edits. Choose the entry ending in `(.env)` if both connections appear. The drawer refreshes even if only the case of the database name changes under the same label. Choose **New query** and run `SELECT current_database();` on PostgreSQL to confirm the target. Existing SQL buffers keep their original connection.
 - `:echo $DBUI_NAME` only shows the inherited name. Changing exports requires reopening Neovim from that terminal. Use `unset SHOP_LABEL DBUI_NAME DBUI_URL` there to clear them.
 
 ## Switch between Go programs

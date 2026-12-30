@@ -55,21 +55,7 @@ local function known_adapter(scheme)
   return plugin and vim.fn.filereadable(plugin.dir .. "/" .. file) == 1
 end
 
-local function parse(profile, name)
-  assert(type(profile) == "table" and name:match("^[%w_][%w_.-]*$"))
-  for field, value in pairs(profile) do
-    assert(vim.tbl_contains({ "url", "env", "file", "vault", "keepass", "password_env" }, field))
-    assert(type(value) == "string" and value ~= "" and not value:find("[%z\r\n]"))
-  end
-  local url = profile.url:gsub("^postgres:", "postgresql:"):gsub("^trino:", "presto:")
-  local scheme = assert(url:match("^([a-z][a-z0-9_+.-]*):"))
-  assert(known_adapter(scheme) and not url:find("#nvim-", 1, true))
-  assert(not url:match("://[^/]*:[^/]*@") and not url:lower():find("[?&;]password="))
-  if not profile.env and not profile.vault and not profile.keepass then
-    assert(not profile.file and not profile.password_env)
-    return url -- Use the native adapter, e.g. SQLite or OS authentication.
-  end
-
+local function destination(scheme, url)
   -- A deliberately limited URL grammar prevents credentials, extra client
   -- flags or a second destination from being supplied through URL parameters.
   local address, query = url:match("^[a-z0-9_]+://([^?]+)(.*)$")
@@ -100,7 +86,10 @@ local function parse(profile, name)
       or (scheme == "clickhouse" and query == "?secure=1")
       or (scheme == "sqlserver" and query == "?encrypt=1")
   )
+  return target
+end
 
+local function password_mode(scheme, profile)
   local mode = delivery[scheme]
   if profile.password_env then
     assert(not mode and profile.password_env:match("^[A-Z][A-Z0-9_]*$"))
@@ -111,7 +100,10 @@ local function parse(profile, name)
     )
     mode = profile.password_env
   end
-  assert(mode)
+  return assert(mode)
+end
+
+local function credentials(profile)
   local provider, key
   for _, source in ipairs({ "env", "keepass", "vault" }) do
     if profile[source] ~= nil then
@@ -129,6 +121,27 @@ local function parse(profile, name)
     assert(provider == "env" and (profile.file:match("^/") or profile.file:match("^~/")))
     provider = "file"
   end
+  return provider, key
+end
+
+local function parse(profile, name)
+  assert(type(profile) == "table" and name:match("^[%w_][%w_.-]*$"))
+  for field, value in pairs(profile) do
+    assert(vim.tbl_contains({ "url", "env", "file", "vault", "keepass", "password_env" }, field))
+    assert(type(value) == "string" and value ~= "" and not value:find("[%z\r\n]"))
+  end
+  local url = profile.url:gsub("^postgres:", "postgresql:"):gsub("^trino:", "presto:")
+  local scheme = assert(url:match("^([a-z][a-z0-9_+.-]*):"))
+  assert(known_adapter(scheme) and not url:find("#nvim-", 1, true))
+  assert(not url:match("://[^/]*:[^/]*@") and not url:lower():find("[?&;]password="))
+  if not profile.env and not profile.vault and not profile.keepass then
+    assert(not profile.file and not profile.password_env)
+    return url -- Use the native adapter, e.g. SQLite or OS authentication.
+  end
+
+  local target = destination(scheme, url)
+  local mode = password_mode(scheme, profile)
+  local provider, key = credentials(profile)
   -- Omit the user so that Dadbod never retries a failed lookup by prompting
   -- for a password and inserting it into a URL. Keep the native schema name.
   local id = scheme .. "://" .. target .. "#nvim-" .. name
@@ -157,6 +170,7 @@ function M.add(dbs, name, url, project)
   else
     dbs[name] = url
   end
+  return name
 end
 
 function M.setup()

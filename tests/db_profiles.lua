@@ -152,7 +152,8 @@ for name, provider in pairs(providers) do
   assert(cmd[1] == "python3" and not vim.inspect(cmd):find("Secret"))
   local result = vim.system(cmd, { text = true, stdin = "SQL input" }):wait(5000)
   assert(result.code == 0 and result.stdout == "SQL input", name .. " " .. result.stderr)
-  assert(fn["db#connect"](url) == url)
+  local ok, connected = pcall(fn["db#connect"], url)
+  assert(ok and connected == url, "Dadbod connection failed for " .. name .. (ok and "" or " — " .. connected))
 end
 for _, name in ipairs({ "shop", "maria-file", "old", "mysql-vault" }) do
   vim.env.TEST_PROVIDER = providers[name]

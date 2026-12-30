@@ -88,3 +88,16 @@ assert(vim.json.decode(table.concat(fn.readfile(lockfile))).existing.commit == n
 local matches, remaining = lock.check()
 assert(not matches and remaining:find("obsolete is installed") and not remaining:find("existing differs"))
 print("Automatic install preserved pins, reported drift and detected obsolete plugins")
+
+-- Simulate pulling new pins twice without restarting or running :PluginCheck.
+for _, commit in ipairs({ newer, pinned }) do
+  entry.commit = commit
+  fn.writefile({ vim.json.encode({ existing = entry, missing = entry }) }, lockfile)
+  require("lazy").restore({ wait = true, show = false })
+  local saved = vim.json.decode(table.concat(fn.readfile(lockfile)))
+  for _, name in ipairs({ "existing", "missing" }) do
+    assert(git("-C", root .. "/" .. name, "rev-parse", "HEAD") == commit, "Restore used stale pins for " .. name)
+    assert(saved[name].commit == commit, "Restore overwrote pulled pins for " .. name)
+  end
+end
+print("Restore follows lockfile changes in the same Neovim session")

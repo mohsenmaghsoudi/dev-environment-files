@@ -35,7 +35,7 @@ nvim app/main.py
 
 ### Check the configuration without a database
 
-Run these checks from the configuration root with the configured plugins, Python 3 and Go. They use temporary projects to verify the environment switch, Dadbod, the command runner, Python roots, Go launches and .NET command targets. They need no database.
+Run these checks from the configuration root with the configured plugins, Git, Python 3 and Go. They use temporary projects to verify the environment switch, Dadbod, the command runner, Python roots, Go launches and .NET command targets. They need no database.
 
 ```sh
 nvim --headless -i NONE -n "+luafile examples/isolation.lua"
@@ -45,12 +45,14 @@ nvim --clean -i NONE -n -l tests/db_profiles.lua
 nvim --clean -i NONE -n -l tests/plugin_lock.lua
 ```
 
+The isolation check includes running and debugging a Python test in a second Git project without a Python manifest. The project environment check switches between `Project.sqlite` and `project.sqlite` under the same Dadbod name. The lockfile check restores two different revisions in one session using local Git repositories.
+
 ### Keep plugin versions consistent
 
 Keep `lazy-lock.json` with this configuration in Git. A fresh install checks out the recorded lazy.nvim commit, then Lazy installs missing plugins from the lockfile. Startup installation works on a temporary copy. It checks installed revisions against the original afterward and warns about differences. An existing checkout on a different commit cannot silently replace a pin during startup. Explicit Lazy commands can still write the real lockfile. The offline plugin test uses local Git repositories and exercises both behaviors.
 
 - Run `:PluginCheck` to compare installed Git commits with the file on disk. It reports changed, missing or unlocked configured plugins, extra lockfile entries and installed directories Lazy marks as unused without fetching updates. Inspect unused entries in `:Lazy` before deciding whether to remove them. The check never deletes plugins. Local edits, Mason tools, parsers and project dependencies have separate versions.
-- After pulling a different lockfile, use `:Lazy restore`, restart Neovim and run `:PluginCheck` again. Review any local plugin edits before restoring.
+- If a pull changes only `lazy-lock.json`, review local plugin edits and run `:Lazy restore`. It reads the current pins from disk on every restore. If the configuration also changed, restart Neovim **before** restoring to load the new plugin definitions. After restoring, restart and run `:PluginCheck`.
 - To upgrade intentionally, run `:Lazy update`, restart, check `git diff -- lazy-lock.json` and run the [configuration checks](#check-the-configuration-without-a-database). Commit the tested lockfile with the matching configuration.
 
 ## 1. Find your files and settings
@@ -68,7 +70,7 @@ Use `Space ff` for files, `Space fs` for text search and `Space fo` for the Aeri
 ## 2. Run Python, Flask and FastAPI
 
 1. Open a Python file. Press `Space Pe` to see the interpreter. Use `Space Pv` to select another one. Background launches keep the source project’s selected interpreter when you switch projects. Selecting an interpreter leaves terminal variables unchanged. Explicitly deactivating it or revisiting a deactivated buffer can clear `VIRTUAL_ENV` and `CONDA_PREFIX` inside Neovim.
-2. The resolver checks the active project selection, then local `.venv/bin/python` and `venv/bin/python`, then an inherited virtual environment or Conda environment. Regular runs fall back to Python 3. Neotest retains its own fallback discovery for Poetry, Pipenv and uv. Pyright uses the project interpreter when available.
+2. The resolver checks the active project selection, then local `.venv/bin/python` and `venv/bin/python`, then an inherited virtual environment or Conda environment. Regular runs fall back to Python 3. Neotest can also discover Poetry, Pipenv and uv environments when its target is Neovim's process working directory. For a different project with an external environment, select its interpreter with `Space Pv`. Pyright uses the project interpreter when available.
 3. Use `Space Pr` to run a file and `Space Pi` for a REPL. `Space Po` organizes imports and `Space Pf` applies Ruff fixes. Ruff still formats on save and reads project settings, including `pyproject.toml`.
 4. Press `Space PF` for Flask or `Space PU` for FastAPI through Uvicorn. Enter the import target, such as `app`, `app:create_app()` or `main:app`. The selection is remembered for that project during this session. Development runs reload on changes.
 5. For debugging, stop the development server first. Set a breakpoint with F9 and press F5. Choose **Flask** or **FastAPI (Uvicorn)**. Debug runs disable automatic reloading to keep breakpoints in one process. Enable the project file with `Space oe` before starting a new debug session.
@@ -126,6 +128,8 @@ Mason skips automatic activation of `roslyn_ls` because roslyn.nvim already star
 | Space Tc / Space TC | Load coverage signs / show summary |
 | Space Tv | Toggle nvim-coverage signs |
 
+For a Python file without a Python project marker, Neotest uses its Git root or, outside Git, the file's directory. The test interpreter, working directory and enabled `.env` follow that same root. Use `Space TT` for the open file when `:pwd` points elsewhere. `Space Ta` targets the working directory.
+
 For Python, wait for `Space PC` to finish, return to a source file and press `Space Tc`. For Go, the shared coverage viewer reads `coverage.out` generated by `go test -coverprofile=coverage.out ./...` from the module root. The separate `Space Gc` command uses go.nvim’s own coverage display. For an existing .NET LCOV report use `:CoverageLoadLcov path/to/report.info` followed by `:CoverageShow`.
 
 F9 toggles a breakpoint. F5 continues, F10 steps over, F11 steps into and Shift-F11 steps out. `Space du` toggles the debugger UI and `Space dq` terminates debugging.
@@ -148,7 +152,7 @@ Choose how to supply variables in the [inventory examples](examples/README.md#lo
 
 - **Shell** — Export the variables before opening Neovim. Run the normal launcher. No file or toggle is required.
 - **Project file** — Open the source file normally and press `Space oe` once. The trusted project `.env` overrides matching shell values for new Python runs, `Space PU`, `Space PF`, pytest coverage, .NET tasks, migrations, `Space Gr` and `Space Gb`. Press it again to return to inherited values. Stop and launch the server again after a change.
-- Open `Space Bb` from the source file. Dadbod keeps shell and saved connections. If a separate project connection is available alongside a shell connection, the project name ends in `(.env)`. Open a new query after switching.
+- Reopen `Space Bb` from the source file after switching projects or editing an enabled `.env`. Dadbod keeps shell and saved connections. The project name gets a `(.env)` suffix alongside a shell connection. Even with the same `DBUI_NAME`, changing `DBUI_URL` from `/SHOP` to `/shop` refreshes the drawer. Choose **New query** for the new target. Existing SQL buffers retain their original connection.
 - Use one `KEY=value` per line with optional quotes. The loader never executes shell expressions, expands references or changes Neovim’s global environment. Explicit debugger environment values take precedence. A framework can also load its own files.
 - `Space or` runs a discovered task. `Space os` runs a shell command. `Space ot` toggles the Overseer task list. Press Enter on a task to stop it. Use this for `Space Gr` in both modes.
 - JSON and YAML get schema completion and validation through SchemaStore. The schema catalog loads when the corresponding language server starts.

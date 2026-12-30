@@ -22,11 +22,7 @@ end
 
 function M.root(source)
   source = source or 0
-  local path = type(source) == "string" and source or vim.api.nvim_buf_get_name(source)
-  return M.project_root(source)
-    or vim.fs.root(source, ".git")
-    or (path ~= "" and (vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)))
-    or vim.fn.getcwd()
+  return M.project_root(source) or vim.fs.root(source, ".git") or require("mohsen.utils.env").source_dir(source)
 end
 
 -- A background test can target a different project from the active picker.
