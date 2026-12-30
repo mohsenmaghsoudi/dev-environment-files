@@ -39,19 +39,35 @@ local function check()
   local available = socket:bind("127.0.0.1", project.port) and socket:listen(1, function() end)
   socket:close()
   assert(available, "Stop the server on port " .. project.port .. " first")
+  local expected_label = vim.env.SHOP_LABEL
+  if vim.env.LAB_DEBUG_ENV == "1" then
+    local env = require("mohsen.utils.env")
+    press(" oe")
+    local values = env.values(env.root())
+    assert(values and values.SHOP_LABEL, "Copy the trusted .env.example to .env in " .. env.root())
+    expected_label = values.SHOP_LABEL
+  end
   local line = vim.fn.search("label .*tock(quantity)")
   assert(line > 0, "Stock call not found")
   press("<F9>")
   vim.wait(200)
   press(name == "dotnet" and " Cl" or "<F5>")
   local url = "http://127.0.0.1:" .. project.port .. "/health"
+  local health
   assert(
     vim.wait(45000, function()
       local res = vim.system({ "curl", "--noproxy", "*", "--max-time", "1", "-sf", url }):wait()
-      return res.code == 0 and res.stdout:find("shop_" .. name, 1, true) ~= nil
+      if res.code == 0 then
+        health = vim.json.decode(res.stdout)
+        return health.database == "shop_" .. name
+      end
     end, 300),
     "Debug server did not start"
   )
+  if expected_label then
+    assert(health.label == expected_label, name .. " debugger used the wrong SHOP_LABEL")
+    print(name .. " debugger environment verified")
+  end
 
   local response
   vim.cmd("split +5 requests.http")

@@ -65,34 +65,99 @@ function M.toggle()
   vim.api.nvim_exec_autocmds("User", { pattern = "ProjectEnvChanged", data = root })
 end
 
--- Keep explicit launch profile values above .env, and leave attach sessions alone.
+local supported = { python = true, debugpy = true, go = true, coreclr = true, netcoredbg = true }
+local original_launch = setmetatable({}, { __mode = "k" })
+
+local function absolute(path, base)
+  if type(path) ~= "string" or path == "" then
+    return nil
+  end
+  if base and not vim.startswith(path, "/") then
+    path = vim.fs.joinpath(base, path)
+  end
+  return vim.fs.normalize(vim.fs.abspath(path), { expand_env = false })
+end
+
+-- Called by the adapter after nvim-dap has resolved functions and placeholders.
 function M.debug_config(config)
-  if config.request ~= "launch" then
+  config = original_launch[config] or config
+  if config.request ~= "launch" or not supported[config.type] then
     return config
   end
-  local cwd = type(config.cwd) == "string" and config.cwd:sub(1, 1) == "/" and config.cwd or nil
+  local cwd = absolute(config.cwd)
+  local program = absolute(config.program, cwd)
   local project
-  if config.type == "python" or config.type == "debugpy" then
-    project = require("mohsen.utils.python").root(cwd)
-  elseif config.type == "go" then
-    local program = type(config.program) == "string" and config.program:sub(1, 1) == "/" and config.program
-    project = require("mohsen.utils.go").root(program or cwd)
-  elseif config.type == "coreclr" or config.type == "netcoredbg" then
-    project = config._project_root or cwd or require("mohsen.utils.dotnet").directory()
-  else
-    return config
-  end
   local out = vim.tbl_extend("force", {}, config)
   out._project_root = nil
   if config.type == "python" or config.type == "debugpy" then
+    project = config._project_root or require("mohsen.utils.python").root(program or cwd or vim.fn.getcwd())
     -- dap-python otherwise reads ./.env even when the toggle is off.
     out.envFile = config.envFile or (vim.fn.has("win32") == 1 and "NUL" or "/dev/null")
+  elseif config.type == "go" then
+    project = config._project_root or require("mohsen.utils.go").root(program or cwd or vim.fn.getcwd())
+  else
+    project = config._project_root
+      or cwd
+      or (program and vim.fs.root(program, function(name)
+        return name:match("%.[cf]sproj$") ~= nil
+      end))
+      or (program and vim.fs.dirname(program))
+      or require("mohsen.utils.dotnet").directory()
   end
   local values = M.values(project)
   if values and next(values) then
     out.env = vim.tbl_extend("force", values, config.env or {})
   end
+  original_launch[out] = config
   return out
+end
+
+local function with_environment(adapter)
+  local enrich = adapter.enrich_config
+  local wrapped = vim.tbl_extend("force", {}, adapter)
+  wrapped.enrich_config = function(config, done)
+    local launch = M.debug_config(config)
+    if not enrich then
+      return done(launch)
+    end
+    return enrich(launch, function(final)
+      if launch ~= config then
+        original_launch[final] = original_launch[launch]
+      end
+      done(final)
+    end)
+  end
+  return wrapped
+end
+
+function M.setup_dap(dap)
+  -- Neotest can re-register dap-go on each test. This listener only installs
+  -- adapter wrappers. It never needs to run before or after another listener.
+  local installed = {}
+  dap.listeners.on_config["mohsen.project_env"] = function(config)
+    local name = config.type
+    local adapter = dap.adapters[name]
+    if supported[name] and adapter and adapter ~= installed[name] then
+      if type(adapter) == "function" then
+        installed[name] = function(callback, resolved)
+          return adapter(function(definition)
+            callback(with_environment(definition))
+          end, resolved)
+        end
+      else
+        installed[name] = with_environment(adapter)
+      end
+      dap.adapters[name] = installed[name]
+    end
+    return config
+  end
+  -- Keep the reusable launch separate from the request sent to the adapter.
+  -- Otherwise dap.restart() can treat old .env as explicit overrides.
+  dap.listeners.on_session["mohsen.project_env"] = function(_, session)
+    if session and original_launch[session.config] then
+      session.config = original_launch[session.config]
+    end
+  end
 end
 
 return M

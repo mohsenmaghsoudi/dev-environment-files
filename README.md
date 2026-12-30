@@ -12,7 +12,7 @@ The [Persian PostgreSQL workshop](docs/backend-lab-fa.html) includes four runnab
 - Open Neovim normally. Exported variables work by default. `Space oe` now enables a trusted project file for Python commands, backend tasks, Go runs, Neotest, debugger launches and Dadbod. You can switch back without reopening Neovim. Stop and relaunch an existing server to apply the change.
 - `Space ox` runs a command with this choice in any language. The [JavaScript exercise](examples/README.md#try-another-language) demonstrates the switch. `Space os` keeps its usual shell behavior.
 - The [Persian guide](docs/neovim-fa.html#tasks) and [English guide](docs/neovim-en.html#tasks) explain both workflows. The [workshop](docs/backend-lab-fa.html#env) includes the updated templates and downloadable examples. All four APIs now show `SHOP_LABEL` in the `label` field of `GET /health`. If you have an older Go example, add `SHOP_LABEL=workshop` to `go/.env` if missing.
-- The API check verifies the inherited label and database name. The shortcut check includes `Space ox`. The debugger exercise follows the updated Go lines and gives Python's debugger time to finish pending requests before shutdown.
+- The API check verifies the inherited label and database name. The shortcut check includes `Space ox`. The [debugger exercise](examples/README.md#verify-the-debugger-environment) checks both shell and file values through each API's health endpoint.
 
 Run these checks from the configuration root with the configured plugins, Python 3 and Go. They use temporary projects to verify the environment switch, Dadbod, the command runner, Python roots, Go launches and .NET command targets. They need no database.
 
@@ -64,11 +64,13 @@ Kulala is pinned to 5.3.4 for its curl-based implementation. The H group keeps `
 - Go files keep tab indentation and run goimports and gofumpt on save. For `go.mod` and `go.work`, Conform now delegates formatting to gopls. `Space mp` formats manually.
 - golangci-lint runs on save or with `Space ll`. Its built-in nvim-lint adapter handles the installed CLI version and exit codes. gopls still provides live diagnostics. Some checks can overlap.
 - `Space Gp` lists runnable packages in the current module. Pick `./cmd/api` or `./cmd/worker`. Run and build remember your choice per module until you change it or exit. A single main package is automatic. With no main package, build uses `go build ./...`. F5 still uses its own debug target.
-- `Space Gr` runs, `Space Gb` builds, `Space Gt` tests the package and `Space GT` tests the function. `Space Gc` runs go.nvim coverage and `Space GC` clears its signs.
+- `Space Gr` runs, `Space Gb` builds executables under `bin/` (for example `bin/api` for `./api` or `./cmd/api`), `Space Gt` tests the package and `Space GT` tests the function. `Space Gc` runs go.nvim coverage and `Space GC` clears its signs.
 - `Space Gw` opens the nearest go.work. `Space GM` downloads module dependencies and `Space Gm` runs tidy. Review module changes after tidy.
 - `Space Gaj`, `Space Gad` and `Space Gax` add JSON, database and XML tags. `Space Grt` removes tags. `Space Gh` toggles type hints.
 
 ## 5. Build and debug C# and .NET
+
+Roslyn starts a dedicated language server over standard input and output (`--stdio`) to avoid shared daemon connection timeouts. Multiple editor instances may use more memory. Use `:checkhealth vim.lsp` to check the client after opening a C# file.
 
 1. Open a C# file. The editor uses the closest project by default. In a multi-project solution press `Space Cp` to choose a startup project. It searches under the solution or repository root and remembers the selection for this session.
 2. Use `Space CB` to build, `Space Cr` to run or `Space Cw` to watch. These commands start Overseer tasks in the project directory.
@@ -123,8 +125,8 @@ Try the [Node.js exercise](examples/README.md#try-another-language) or enter `pr
 
 ### Test and debug with the same variables
 
-- Enable `Space oe` in the source file before `Space Tt`, `Space Ta`, `Space Td` or a new F5 launch. This covers Python, Go and .NET with VSTest. Restart a running session after switching. Attach sessions keep the target's existing environment.
-- In .NET select `Shop/Shop.csproj` with `Space Cp` and enable `Shop/.env`. VSTest prefers an enabled test project file and otherwise uses the explicitly selected startup project's enabled file. The adapter uses Python 3 to merge values into a private temporary runsettings file. Explicit settings win. This integration is specific to VSTest and does not cover Microsoft.Testing.Platform.
+- Enable `Space oe` in the source file before `Space Tt`, `Space Ta`, `Space Td` or a new F5 launch. This covers Python, Go and .NET with VSTest. To change the environment while debugging, terminate with `Space dq`, return to the source file, toggle `Space oe` and start a fresh session with F5. If you only edited the enabled file, skip the toggle. An adapter's in-place restart can reuse the previous process environment. Attach sessions keep the target's existing environment. New launches resolve dynamic paths and debugger placeholders before reading the target project's enabled file. Relative program paths use the configured `cwd` or Neovim's working directory (`:pwd`). For example, when debugging `main.py` from project B with project A open, the launch uses B's enabled file. Values such as `${workspaceFolder}` in that file stay literal. Explicit launch variables take priority.
+- In .NET select `Shop/Shop.csproj` with `Space Cp` and enable `Shop/.env`. VSTest prefers an enabled test project file and otherwise uses the explicitly selected startup project's enabled file. The adapter uses Python 3 to merge values into a private temporary runsettings file. Explicit settings win. The temporary file is removed on completion, failure or cancellation. If VSTest stops responding, the adapter timeout also clears the file without cancelling the process. Neovim checks again on normal exit. This integration is specific to VSTest and does not cover Microsoft.Testing.Platform.
 - For Go tests use Neotest. The go.nvim test commands have separate settings. The installed Go adapter can report a debug run as skipped. Use `Space Tt` for a test result.
 
 The toggle also applies to the dedicated Python terminal and backend task shortcuts. It leaves Neovim itself, `:terminal`, `Space os`, language servers and Kulala requests unchanged. Those tools can have their own loaders. To share variables with all child processes, export them before opening Neovim. Keep secrets out of commands, output and Git.
@@ -136,7 +138,7 @@ Use `Space Bb` to toggle Dadbod UI, `Space Ba` to add a connection and `Space Bf
 Open the connection with Enter, choose **New query**, then press `i` and type `SELECT current_database();`. Press Esc, then `Space S` (uppercase S) to execute the buffer. With multiple statements, select just the intended lines with `V` and the movement keys before pressing `Space S`. **Saving can execute the entire buffer**, including writes. See the [Persian SQL lesson](docs/neovim-fa.html#database) for the read-only exercises and the [project guide](examples/README.md#query-postgresql-in-dadbod) for troubleshooting.
 
 - `Space PM` opens the Alembic menu in the Python project. It supports current revision, history, autogenerated revisions and upgrade to head. The environment needs Alembic and the project needs its migration configuration.
-- `Space CM` asks for the EF Core target if there are multiple projects, then opens the migration menu. The startup selection stays unchanged. It supports listing migrations, adding a migration and updating the database. It requires a working `dotnet ef` project or global tool.
+- `Space CM` asks for the EF Core migration target and startup project when several projects exist. Choose the project containing the migrations first, then the app that provides configuration. The command passes both `--project` and `--startup-project` and runs in the startup directory with its enabled environment. A single project fills both roles automatically. The choice made with `Space Cp` stays unchanged. It supports listing migrations, adding a migration and updating the database. It requires a working `dotnet ef` project or global tool.
 - Review generated migrations and verify the configured database. The menus ask for confirmation before applying updates.
 
 ## 9. Inspect or maintain the setup

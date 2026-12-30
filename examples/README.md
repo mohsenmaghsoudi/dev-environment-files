@@ -72,20 +72,37 @@ nvim cmd/api/main.go
 ```
 
 1. Press `Space oe` once. Press `Space Gp` and choose `./cmd/worker`.
-2. Press `Space Gr`. Expect `worker workshop`. Return with `Ctrl+w w` and use `Space Gb` to build the same program.
-3. Return to the source file. Pick `./cmd/api` with `Space Gp` and run again. Expect `api workshop`. The selection lasts for this module and session. The inventory API in `go/` has only one main package, so it starts directly.
+2. Press `Space Gr`. Expect `worker workshop`. Return with `Ctrl+w w` and use `Space Gb` to build `bin/worker`. Return to the source file and use `Space ox` → `./bin/worker` to verify the compiled program prints `worker workshop`.
+3. Return to the source file. Pick `./cmd/api` with `Space Gp` and run again. Expect `api workshop`. Build again with `Space Gb` from the source window to create `bin/api`. Both binaries can coexist. This also works for packages directly under `./api` and `./worker`. The selection lasts for this module and session. The inventory API in `go/` has only one main package, so it starts directly.
 
 ## Check .NET project selection
 
+Open a C# file and run `:checkhealth vim.lsp` to confirm Roslyn is attached. It uses a dedicated `--stdio` process. Press `Space Cs` to restart the language server if needed.
+
 1. From `examples/dotnet`, open `nvim Shop/Program.cs`. Select `Shop/Shop.csproj` with `Space Cp` and enable `Shop/.env` with `Space oe` if needed.
 2. Run `:e Shop.Tests/InventoryTests.cs`, press `Space Cn` and check for `Shop.Tests.csproj` before choosing **list**. Return to the code window. `Space Cr` still launches Shop.
-3. For migrations press `Space CM`, choose `Shop/Shop.csproj` and select **migrations list**. This leaves the startup choice intact.
+3. Press `Space CM`. For **EF Core target project**, choose `Shop/Shop.csproj`. For **EF Core startup project**, choose `Shop/Shop.csproj` again. Select **migrations list**. Expect `InventoryBaseline` after setup. This leaves the `Space Cp` choice intact.
+4. In a split solution, choose the project containing migrations (for example `Shop.Infrastructure`) first and the application (for example `Shop.Api`) second. EF runs from the application directory, using its enabled environment. Check both names before applying any database update.
 
 ## Test and debug
 
-In any API project, enable the file in the source window, open a test and press `Space Tt` or `Space Ta`. For .NET use the startup selection above. An enabled test project file takes priority. VSTest uses Python 3 to prepare a temporary settings file. Microsoft.Testing.Platform has independent settings.
+In any API project, enable the file in the source window, open a test and press `Space Tt` or `Space Ta`. For .NET use the startup selection above. An enabled test project file takes priority. VSTest uses Python 3 to prepare a private temporary settings file. It is cleaned up on completion, failure or cancellation, with a fallback on normal exit. Microsoft.Testing.Platform has independent settings.
 
-Stop the server before debugging. Press F5 in the application source, select the API profile, then send the first request in `requests.http` with `Space Hs`. Expect `workshop` with the template. Stop debugging, turn off `Space oe` and launch again to see the inherited label or `local`. Explicit profile variables win. For Go, use `Space Tt` to check pass or fail after debugging a test. The adapter can display a debug run as skipped.
+Stop the server before debugging. Press F5 in the application source, select the API profile, then send the first request in `requests.http` with `Space Hs`. Expect `workshop` with the template. Press `Space dq` to stop the session. In the source window, turn off `Space oe` and press F5 for a fresh launch to see the inherited label or `local`. Use the same profile. An in-place restart may retain the prior environment. If you only edited the file, leave it enabled. The debugger resolves relative paths against the configured `cwd` or the directory shown by `:pwd` before reading the enabled file. Explicit profile variables win. Text such as `${workspaceFolder}` inside the project file stays literal. For Go, use `Space Tt` to check pass or fail after debugging a test. The adapter can display a debug run as skipped.
+
+## Verify the debugger environment
+
+Use the disposable databases after `bash prepare.sh`. Stop all four apps, leave PostgreSQL running and start in `examples/`. Run the first command with shell variables. Review the four local files before opting into file mode. The loop preserves existing files.
+
+```sh
+SHOP_LABEL=terminal LAB_DEBUG_ENV=0 bash debug.sh
+for folder in fastapi flask go dotnet/Shop; do
+  test -e "$folder/.env" || cp "$folder/.env.example" "$folder/.env"
+done
+SHOP_LABEL=terminal LAB_DEBUG_ENV=1 bash debug.sh
+```
+
+Each run starts four fresh debugger sessions and checks `GET /health` before testing breakpoints. Look for `debugger environment verified` for each app. The first run expects `terminal`. The second uses `Space oe` and expects the label from each file (`workshop` with the templates). The check never prints the file contents. For VSTest, a timeout also removes temporary settings without interrupting a long test.
 
 ## Try another language
 

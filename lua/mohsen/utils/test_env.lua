@@ -2,6 +2,24 @@
 -- "run last" and watch runs triggered while editing another project.
 local env = require("mohsen.utils.env")
 local M = {}
+local pending = {}
+
+local function remove_settings(path)
+  if pending[path] then
+    local ok, _, code = vim.uv.fs_unlink(path)
+    if ok or code == "ENOENT" then
+      pending[path] = nil
+    end
+  end
+end
+
+vim.api.nvim_create_autocmd("VimLeavePre", {
+  callback = function()
+    for path in pairs(pending) do
+      remove_settings(path)
+    end
+  end,
+})
 
 function M.with_env(adapter, resolve)
   local build = adapter.build_spec
@@ -17,8 +35,9 @@ function M.with_env(adapter, resolve)
         spec.cwd = root
       end
       if type(spec.strategy) == "table" and spec.strategy.request == "launch" then
-        -- The DAP listener loads the file once for the target of this launch.
+        -- Python's test runner script lives in the plugin, outside the project.
         spec.strategy.cwd = spec.cwd or root
+        spec.strategy._project_root = root
       else
         local values = env.values(root)
         if values then
@@ -53,14 +72,60 @@ local function test_client(client, paths)
     vim.fn.delete(path)
     error("Could not prepare VSTest environment. Check python3 and the project's .runsettings file.")
   end
+  pending[path] = true
   table.insert(paths, path)
   local sub = setmetatable({ settings = path }, { __index = inner })
   return setmetatable({ sub_client = sub }, { __index = client })
 end
 
 local function cleanup(paths)
+  if paths and paths.timer then
+    if not paths.timer:is_closing() then
+      paths.timer:close()
+    end
+    paths.timer = nil
+  end
   for _, path in ipairs(paths or {}) do
-    vim.uv.fs_unlink(path)
+    remove_settings(path)
+  end
+end
+
+-- Neotest skips adapter.results when the strategy or its process fails.
+-- Preserve the process API and propagate errors after removing our files.
+local function guard_strategy(strategy, paths)
+  local function guard(fn, finish)
+    local function checked(ok, ...)
+      if finish or not ok then
+        cleanup(paths)
+      end
+      if not ok then
+        error((...), 0)
+      end
+      return ...
+    end
+    return function(...)
+      return checked(pcall(fn, ...))
+    end
+  end
+  return function(...)
+    local process = guard(strategy)(...)
+    if not process then
+      cleanup(paths)
+      return process
+    end
+    -- VSTest reads settings when dispatching a run. A separate async reader
+    -- can time out without ever resolving process.result(). Only release the
+    -- settings here, never cancel a long test or a paused debugger.
+    local timeout = require("neotest-vstest.config").get_config().timeout_ms
+    paths.timer = vim.defer_fn(function()
+      cleanup(paths)
+    end, timeout)
+    for _, key in ipairs({ "result", "stop", "output_stream" }) do
+      if process[key] then
+        process[key] = guard(process[key], key ~= "output_stream")
+      end
+    end
+    return process
   end
 end
 
@@ -84,6 +149,9 @@ function M.vstest(adapter)
       clients[configured] = ids
     end
     ctx.client_id_map = clients
+    if #ctx.settings_files > 0 and type(spec.strategy) == "function" then
+      spec.strategy = guard_strategy(spec.strategy, ctx.settings_files)
+    end
     return spec
   end
   adapter.results = function(spec, result)

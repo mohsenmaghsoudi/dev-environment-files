@@ -22,13 +22,14 @@ function M.run_command()
   end
 end
 
-function M.migrations(tool, project)
+function M.migrations(tool, project, startup)
   local python = tool == "alembic"
   local py = require("mohsen.utils.python")
-  local cwd = python and py.root() or vim.fs.dirname(project)
+  local cwd = python and py.root() or vim.fs.dirname(startup)
+  local target = python and cwd or (project .. " via " .. startup)
   local choices = python and { "current", "history", "revision --autogenerate", "upgrade head" }
     or { "migrations list", "migrations add", "database update" }
-  vim.ui.select(choices, { prompt = tool .. " in " .. (project or cwd) }, function(action)
+  vim.ui.select(choices, { prompt = tool .. " in " .. target }, function(action)
     if not action then
       return
     end
@@ -44,18 +45,12 @@ function M.migrations(tool, project)
       end
       table.insert(cmd, name)
     elseif action == "upgrade head" or action == "database update" then
-      if
-        vim.fn.confirm(
-          "Apply migrations using the database configured in " .. cwd .. "?",
-          "&Apply\n&Cancel",
-          2
-        ) ~= 1
-      then
+      if vim.fn.confirm("Apply migrations using " .. target .. "?", "&Apply\n&Cancel", 2) ~= 1 then
         return
       end
     end
     if project then
-      vim.list_extend(cmd, { "--project", project })
+      vim.list_extend(cmd, { "--project", project, "--startup-project", startup })
     end
     M.start(cmd, cwd)
   end)

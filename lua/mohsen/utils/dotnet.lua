@@ -57,14 +57,12 @@ function M.directory()
   return project and vim.fs.dirname(project) or root()
 end
 
-local function choose_project(prompt, callback)
-  local base = root()
-  local projects = projects_in(base, true)
+local function choose_project(base, projects, prompt, callback)
   if #projects == 0 then
     return vim.notify("No .NET projects under " .. base, vim.log.levels.WARN)
   end
   if #projects == 1 then
-    return callback(projects[1], base)
+    return callback(projects[1])
   end
   vim.ui.select(projects, {
     prompt = prompt,
@@ -73,21 +71,34 @@ local function choose_project(prompt, callback)
     end,
   }, function(project)
     if project then
-      callback(project, base)
+      callback(project)
     end
   end)
 end
 
 function M.select()
-  choose_project("Startup project", function(project, base)
+  local base = root()
+  choose_project(base, projects_in(base, true), "Startup project", function(project)
     selected[base] = project
     vim.notify("Startup project: " .. project)
   end)
 end
 
 function M.migrations()
-  choose_project("EF Core target project", function(project)
-    require("mohsen.utils.tasks").migrations("ef", project)
+  local base = root()
+  local projects = projects_in(base, true)
+  choose_project(base, projects, "EF Core target project", function(project)
+    -- Suggest the regular startup project, but keep this choice local to EF.
+    local preferred = vim.tbl_contains(projects, selected[base]) and selected[base] or project
+    local choices = { preferred }
+    for _, path in ipairs(projects) do
+      if path ~= preferred then
+        table.insert(choices, path)
+      end
+    end
+    choose_project(base, choices, "EF Core startup project", function(startup)
+      require("mohsen.utils.tasks").migrations("ef", project, startup)
+    end)
   end)
 end
 

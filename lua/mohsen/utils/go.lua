@@ -57,7 +57,13 @@ end
 function M.launch(action)
   local root = M.root()
   local function start(pkg)
-    require("mohsen.utils.tasks").start({ "go", action, pkg }, root)
+    -- A main package such as ./api would otherwise overwrite its directory.
+    local cmd = { "go", action }
+    if action == "build" and pkg ~= "./..." then
+      vim.list_extend(cmd, { "-o", "bin/" })
+    end
+    table.insert(cmd, pkg)
+    require("mohsen.utils.tasks").start(cmd, root)
   end
   local pkg = selected[root]
   if pkg and vim.fn.isdirectory(vim.fs.joinpath(root, pkg)) == 1 then

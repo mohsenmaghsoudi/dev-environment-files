@@ -21,6 +21,8 @@ return {
     -- init زودتر از config اجرا می‌شود؛ اینجا تنظیمات سرور را ست می‌کنیم
     init = function()
       vim.lsp.config("roslyn", {
+        -- Avoid named-pipe timeouts when the shared Roslyn daemon is stale.
+        cmd = { "roslyn-language-server", "--stdio" },
         settings = {
           ["csharp|inlay_hints"] = {
             csharp_enable_inlay_hints_for_implicit_variable_types    = true,
