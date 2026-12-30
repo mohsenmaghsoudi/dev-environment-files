@@ -42,22 +42,29 @@ printf VaultSecret
 )
 local client = [=[
 case "$*" in *Secret*) exit 7 ;; esac
+case "$TEST_PROVIDER" in
+  env) expected=ShellSecret ;;
+  file) expected='FileSecret # $HOME' ;;
+  keepass) expected=KeepSecret ;;
+  vault) expected=VaultSecret ;;
+  *) exit 8 ;;
+esac
 case "${0##*/}" in
   psql)
     test -z "${PGPASSWORD-}"
     test "$(stat -Lc %a "$PGPASSFILE")" = 600
-    grep -Fxq 'localhost:5432:shop:app:ShellSecret' "$PGPASSFILE"
+    grep -Fxq "localhost:5432:shop:app:$expected" "$PGPASSFILE"
     case "$*" in *dtvm*) echo 'public|inventory|table|app'; exit ;; esac ;;
   mysql|mariadb)
     file=${1#--defaults-file=}
     test "$(stat -Lc %a "$file")" = 600
-    grep -Fxq 'password="KeepSecret"' "$file"
+    grep -Fxq "password=\"$expected\"" "$file"
     case "$*" in *'show tables'*) printf 'Tables\ninventory\n'; exit ;; esac ;;
-  sqlcmd) test "$SQLCMDPASSWORD" = "VaultSecret" ;;
-  redis-cli) test "$REDISCLI_AUTH" = 'FileSecret # $HOME' ;;
-  clickhouse) test "$CLICKHOUSE_PASSWORD" = "ShellSecret" ;;
-  snowsql) test "$SNOWSQL_PWD" = "VaultSecret" ;;
-  presto) test "$CUSTOM_PASSWORD" = "ShellSecret" ;;
+  sqlcmd) test "$SQLCMDPASSWORD" = "$expected" ;;
+  redis-cli) test "$REDISCLI_AUTH" = "$expected" ;;
+  clickhouse) test "$CLICKHOUSE_PASSWORD" = "$expected" ;;
+  snowsql) test "$SNOWSQL_PWD" = "$expected" ;;
+  presto) test "$CUSTOM_PASSWORD" = "$expected" ;;
 esac
 cat
 ]=]
@@ -74,15 +81,30 @@ fn.writefile(
   }) },
   data .. "/mysql-profiles.json"
 )
+-- Exercise every password source against the same target for each adapter.
+-- The Presto fixture stands in for a custom CLI with a password variable.
+local clients = {
+  postgres = { url = pg },
+  mysql = { url = "mysql://app@localhost:3306/shop" },
+  maria = { url = "mariadb://app@localhost:3306/shop" },
+  redis = { url = "redis://localhost:6379/0" },
+  tls = { url = "rediss://app@localhost:6379/0" },
+  server = { url = "sqlserver://app@localhost:1433/shop" },
+  snow = { url = "snowflake://app@account/shop" },
+  ch = { url = "clickhouse://app@localhost:9000/shop" },
+  other = { url = "presto://app@localhost:8080/shop", password_env = "CUSTOM_PASSWORD" },
+}
+local sources = {
+  env = { env = "PROFILE_TEST_KEY" },
+  file = { env = "PROFILE_TEST_KEY", file = file },
+  keepass = { keepass = "old-shop" },
+  vault = { vault = "secret/shop" },
+}
 local entries = {
   shop = { url = pg, env = "PROFILE_TEST_KEY" },
-  maria = { url = "mariadb://app@localhost:3306/shop", keepass = "old-shop" },
-  file = { url = "redis://localhost:6379/0", env = "PROFILE_TEST_KEY", file = file },
-  tls = { url = "rediss://app@localhost:6379/0", env = "PROFILE_TEST_KEY", file = file },
-  server = { url = "sqlserver://app@localhost:1433/shop", vault = "secret/shop" },
-  snow = { url = "snowflake://app@account/shop", vault = "secret/shop" },
-  ch = { url = "clickhouse://app@localhost:9000/shop", env = "PROFILE_TEST_KEY" },
-  other = { url = "presto://app@localhost:8080/shop", env = "PROFILE_TEST_KEY", password_env = "CUSTOM_PASSWORD" },
+  mongo = { url = "mongodb://localhost:27017/shop" },
+  duck = { url = "duckdb://" .. root .. "/local.duckdb" },
+  locked = { url = clients.mysql.url, keepass = "not-available" },
   lite = { url = "sqlite://" .. root .. "/local.sqlite" },
   typo = { url = "postgre://app@localhost/shop" },
   unknown = { url = "unknown://app@localhost/shop", env = "PROFILE_TEST_KEY", password_env = "CUSTOM_PASSWORD" },
@@ -93,6 +115,14 @@ local entries = {
   unsafe = { url = pg .. "?host=other", env = "PROFILE_TEST_KEY" },
   relative = { url = pg, file = ".env", env = "PROFILE_TEST_KEY" },
 }
+local providers = { old = "keepass", shop = "env" }
+for client_name, profile in pairs(clients) do
+  for source, credentials in pairs(sources) do
+    local name = client_name .. "-" .. source
+    providers[name] = source
+    entries[name] = vim.tbl_extend("force", profile, credentials)
+  end
+end
 fn.writefile({ vim.json.encode(entries) }, data .. "/db-profiles.json")
 local errors = {}
 local notify = vim.notify
@@ -111,7 +141,11 @@ assert(urls.lite == entries.lite.url and not urls.bad and not urls.mixed and not
 assert(not urls.typo and not urls.unknown)
 assert(not vim.inspect(vim.g.mohsen_db_commands):find("Secret"))
 local dispatch = fn["db#adapter#dispatch"]
-for _, name in ipairs({ "shop", "maria", "old", "file", "tls", "server", "snow", "ch", "other" }) do
+for _, name in ipairs({ "lite", "mongo", "duck" }) do
+  assert(urls[name] == entries[name].url and not vim.g.mohsen_db_commands[urls[name]])
+end
+for name, provider in pairs(providers) do
+  vim.env.TEST_PROVIDER = provider
   local url = assert(urls[name], name)
   assert(fn["db#resolve"](url) == url)
   local cmd = dispatch(url, "interactive")
@@ -120,12 +154,14 @@ for _, name in ipairs({ "shop", "maria", "old", "file", "tls", "server", "snow",
   assert(result.code == 0 and result.stdout == "SQL input", name .. " " .. result.stderr)
   assert(fn["db#connect"](url) == url)
 end
-for _, name in ipairs({ "shop", "maria", "old" }) do
+for _, name in ipairs({ "shop", "maria-file", "old", "mysql-vault" }) do
+  vim.env.TEST_PROVIDER = providers[name]
   assert(vim.deep_equal(dispatch(urls[name], "tables"), { "inventory" }))
 end
-for _, name in ipairs({ "missing", "denied" }) do
+for _, name in ipairs({ "missing", "denied", "locked" }) do
   local result = vim.system(dispatch(urls[name], "interactive"), { text = true }):wait(5000)
   assert(result.code ~= 0 and not result.stderr:find("SensitiveError") and not result.stderr:find("Secret"))
+  assert(result.stderr:find("lookup failed") or result.stderr:find("Missing or invalid database password"))
 end
 assert(dispatch(pg, "interactive")[1] == "psql")
 assert(dispatch("mysql://localhost/shop", "interactive")[1] == "mysql")

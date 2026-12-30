@@ -102,9 +102,14 @@ function M.debug_config(config)
     if not config.python and not config.pythonPath then
       out.pythonPath = python.executable(project)
     end
-    -- Use the same parser for explicit files so KEY= can clear an inherited
-    -- value. Prevent dap-python from also loading the editor's ./.env.
-    explicit_file = absolute(config.envFile, cwd or project)
+    -- For a relative envFile, pin the same base in the launch request.
+    -- Otherwise debugpy can change cwd to the program's directory.
+    local file = config.envFile
+    if type(file) == "string" and file ~= "" and not vim.startswith(file, "/") then
+      out.cwd = absolute(out.cwd) or vim.fn.getcwd()
+    end
+    explicit_file = absolute(file, out.cwd)
+    -- Parse KEY= ourselves and prevent dap-python from loading ./.env again.
     out.envFile = vim.fn.has("win32") == 1 and "NUL" or "/dev/null"
   elseif config.type == "go" then
     project = config._project_root or require("mohsen.utils.go").root(program or cwd or vim.fn.getcwd())

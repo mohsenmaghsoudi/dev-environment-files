@@ -3,7 +3,7 @@ local lock = require("mohsen.utils.plugin_lock")
 lock.bootstrap(lazypath)
 vim.opt.rtp:prepend(lazypath)
 
-require("lazy").setup({
+lock.setup({
   { import = "mohsen.plugins" },
   { import = "mohsen.plugins.editor" },
   { import = "mohsen.plugins.ui" },

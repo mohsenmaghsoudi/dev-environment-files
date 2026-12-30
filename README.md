@@ -42,13 +42,14 @@ nvim --headless -i NONE -n "+luafile examples/isolation.lua"
 nvim --headless -i NONE -n "+luafile tests/project_env.lua"
 nvim --headless -i NONE -n "+luafile tests/backend_projects.lua"
 nvim --clean -i NONE -n -l tests/db_profiles.lua
+nvim --clean -i NONE -n -l tests/plugin_lock.lua
 ```
 
 ### Keep plugin versions consistent
 
-Keep `lazy-lock.json` with this configuration in Git. A fresh install checks out the recorded lazy.nvim commit, then Lazy installs missing plugins from the lockfile. Existing checkouts stay in place until you change them.
+Keep `lazy-lock.json` with this configuration in Git. A fresh install checks out the recorded lazy.nvim commit, then Lazy installs missing plugins from the lockfile. Startup installation works on a temporary copy. It checks installed revisions against the original afterward and warns about differences. An existing checkout on a different commit cannot silently replace a pin during startup. Explicit Lazy commands can still write the real lockfile. The offline plugin test uses local Git repositories and exercises both behaviors.
 
-- Run `:PluginCheck` to compare installed Git commits with the file on disk. It reports changed, missing or unlocked configured plugins and extra lockfile entries without fetching updates. It checks commits only. Local edits, Mason tools, parsers and project dependencies have separate versions.
+- Run `:PluginCheck` to compare installed Git commits with the file on disk. It reports changed, missing or unlocked configured plugins, extra lockfile entries and installed directories Lazy marks as unused without fetching updates. Inspect unused entries in `:Lazy` before deciding whether to remove them. The check never deletes plugins. Local edits, Mason tools, parsers and project dependencies have separate versions.
 - After pulling a different lockfile, use `:Lazy restore`, restart Neovim and run `:PluginCheck` again. Review any local plugin edits before restoring.
 - To upgrade intentionally, run `:Lazy update`, restart, check `git diff -- lazy-lock.json` and run the [configuration checks](#check-the-configuration-without-a-database). Commit the tested lockfile with the matching configuration.
 
@@ -137,7 +138,7 @@ F9 toggles a breakpoint. F5 continues, F10 steps over, F11 steps into and Shift-
 
 | Launch | How the editor chooses the environment |
 | --- | --- |
-| Python, FastAPI, Flask | The program or module project supplies the interpreter and enabled file. `Space Pm`, `Space Pc` and doctest use the source project even when `:pwd` points elsewhere. Inline `env` overrides an explicit `envFile`, which overrides enabled project values. An explicit file is read even with `Space oe` off. Use `NAME=` to clear a project value. |
+| Python, FastAPI, Flask | The program or module project supplies the interpreter and enabled file. `Space Pm`, `Space Pc` and doctest use the source project even when `:pwd` points elsewhere. Inline `env` overrides an explicit `envFile`, which overrides enabled project values. An explicit file is read even with `Space oe` off. Use `NAME=` to clear a project value. A relative `envFile` follows the effective launch directory, including an assigned module directory. For a program with a relative `envFile` and no `cwd`, Neovim passes `:pwd` explicitly to debugpy so both use the same directory. |
 | Go | The closest `go.mod` or `go.work` sets the root. A standalone debug target uses its own directory. |
 | .NET | A selected launch profile owns its environment. A direct DLL launch uses the project containing the DLL, falling back to its directory. |
 | Other commands | `Space ox` shows the directory and source before running. A nested package with its own manifest gets its own toggle. |
@@ -230,6 +231,50 @@ Profiles are for Dadbod. A file profile reads the specified file on every client
 Password profiles require Linux and Python 3.9+. Use `scheme://user@host:port/database` with a simple hostname or IPv4 address. The port is optional. For Redis use a database number. The helper uses a private in-memory file for PostgreSQL and MySQL/MariaDB, and client environment variables for SQL Server, Redis/Rediss, ClickHouse and Snowflake (SnowSQL). For another native Dadbod adapter that accepts a password environment variable, add `"password_env": "CLIENT_PASSWORD"` using the variable its CLI actually reads. The name must end in `PASSWORD`, `_PWD` or `_TOKEN`. Clients with different login requirements need their native authentication. URL-only entries like SQLite use Dadbod directly.
 
 If a profile is missing, check `:messages`, unique names, JSON syntax and URL spelling. A mistyped adapter such as `postgre` is skipped so the other profiles can open. Use `postgresql` or `postgres`. For PostgreSQL with server identity verification, append `?sslmode=verify-full` and configure the trusted certificate in the client.
+
+### Use several databases in one session
+
+In `Space Bp`, use one JSON object with a unique name per connection. Each entry has its own URL and optional credential source. Use distinct Vault paths or KeePassXC attributes for different accounts. Choose a connection in `Space Bb` and open **New query** each time you switch. An existing query keeps its original target. No global database switch is needed.
+
+```json
+{
+  "sales": {"url": "postgresql://app@127.0.0.1:5432/sales", "vault": "secret/sales"},
+  "catalog": {"url": "mysql://app@127.0.0.1:3306/catalog", "keepass": "catalog"},
+  "stock": {"url": "mariadb://app@127.0.0.1:3307/stock", "env": "STOCK_PASSWORD"},
+  "orders": {"url": "sqlserver://app@127.0.0.1:1433/orders", "vault": "secret/orders"},
+  "cache": {"url": "redis://127.0.0.1:6379/0", "env": "CACHE_PASSWORD", "file": "~/Projects/cache/.env"},
+  "secure-cache": {"url": "rediss://app@cache.example.org:6380/1", "keepass": "secure-cache"},
+  "reports": {"url": "clickhouse://app@127.0.0.1:9000/reports", "vault": "secret/reports"},
+  "warehouse": {"url": "snowflake://app@myaccount/analytics", "keepass": "warehouse"},
+  "notes": {"url": "sqlite:///tmp/notes.sqlite"},
+  "analytics": {"url": "duckdb:///tmp/analytics.duckdb"},
+  "events": {"url": "mongodb://127.0.0.1:27017/events"}
+}
+```
+
+These are independent examples. Keep only the entries you need and replace their addresses and references. All eight built-in password schemes can use any of the four sources. URL-only profiles delegate login to the installed Dadbod adapter and client. For another engine, run `:Lazy load vim-dadbod`, then `:echo join(uniq(sort(db#adapter#schemes())), ', ')`. Install the corresponding client. Use native authentication when that client has no supported way to receive a separate password.
+
+### Connect to a remote password server
+
+The database URL selects the database server. For a remote HashiCorp Vault, the Vault CLI uses the settings inherited from the shell that starts Neovim. The project toggle `Space oe` and a profile's `file` option do not configure this CLI. Use the [English walkthrough](docs/neovim-en.html#external-passwords) or [Persian walkthrough](docs/neovim-fa.html#external-passwords) for private CAs, namespaces, KeePassXC, multiple databases and failure checks.
+
+1. Install the [Vault CLI](https://developer.hashicorp.com/vault/install). Confirm the trusted HTTPS address, authentication method, KV mount and read permissions with the administrator. Start in a fresh shell without an old `VAULT_TOKEN`. Replace the example address before running anything. For a private CA or a required namespace, configure [`VAULT_CACERT` and `VAULT_NAMESPACE`](https://developer.hashicorp.com/vault/docs/commands) before checking status. Keep certificate verification enabled.
+2. Run `vault status` and confirm the server is unsealed. Use the [login method](https://developer.hashicorp.com/vault/docs/commands/login) for your organization. The example uses OIDC at the default auth mount. For token login use `vault login -no-print` instead and enter the token at the prompt. Login uses the configured token helper. Keep tokens out of the profile and project files.
+
+```sh
+export VAULT_ADDR='https://vault.example.org:8200'
+vault status
+```
+
+3. After verifying the server, sign in and check an existing training record. The example reads the field `password` on mount `secret` at path `nvim-shop`. Keep the output redirection to avoid displaying the password.
+
+```sh
+vault login -no-print -method=oidc
+vault kv get -mount=secret -field=password nvim-shop >/dev/null && echo "Vault lookup OK"
+```
+
+4. Once the check succeeds, run `python3 examples/db/profiles.py vault` from this checkout. Launch `nvim` in the same terminal, merge the generated entries using `Space Bp`, save and reopen the editor. In `Space Bb`, choose `lab-fastapi-vault` → **New query**. Run `SELECT current_database();` with `Space S` and expect `shop_fastapi` when the lab container is running. For a different database, change the profile URL and the KV reference together. This integration reads a static field from Vault KV.
+5. For a local KeePassXC database, follow the [Secret Service steps](docs/neovim-en.html#keepassxc) instead. Verify a prepared lab entry with `secret-tool lookup nvim-db nvim-shop >/dev/null && echo "Secret Service lookup OK"` and generate profiles using `keepass`.
 
 ### Migrations
 

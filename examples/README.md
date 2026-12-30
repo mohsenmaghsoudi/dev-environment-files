@@ -61,7 +61,7 @@ From `examples/`, run this check with the configured Neovim and Python 3. It nee
 nvim --headless -i NONE -n "+luafile isolation.lua"
 ```
 
-Expect a plugin count and `Project isolation checks passed`. The check compares installed Git commits with `lazy-lock.json` and uses temporary projects A and B. It inspects debugger requests without starting a server, checks empty overrides in an explicit debug file, keeps the selected interpreter after wiping the selection buffer and verifies a nested package cannot inherit its parent's enabled file. If commits differ, review the lockfile, run `:Lazy restore`, restart and confirm with `:PluginCheck`. Keep the tested lockfile in Git when updating the configuration.
+Expect a plugin count and `Project isolation checks passed`. The check compares installed Git commits with `lazy-lock.json`, reports unused plugin directories and uses temporary projects A and B. Startup installation works on a temporary lockfile and verifies the result. Inspect unused entries in `:Lazy` before deciding what to keep. It inspects debugger requests without starting a server, checks empty overrides in an explicit debug file, keeps the selected interpreter after wiping the selection buffer and verifies a nested package cannot inherit its parent's enabled file. If commits differ, review the lockfile, run `:Lazy restore`, restart and confirm with `:PluginCheck`. Keep the tested lockfile in Git when updating the configuration.
 
 For a manual check, run the following from `examples/`. Review the local FastAPI file before enabling it.
 
@@ -138,7 +138,7 @@ Open a C# file and run `:checkhealth vim.lsp` to confirm Roslyn is attached. It 
 
 In any API project, enable the file in the source window, open a test and press `Space Tt` or `Space Ta`. For .NET use the startup selection above. An enabled test project file takes priority. VSTest uses Python 3 to prepare a private temporary settings file after the build at test dispatch. The timeout removes it even when the runner stalls during startup. It is cleaned up on completion, failure or cancellation, with a fallback on normal exit. Microsoft.Testing.Platform has independent settings.
 
-Stop the server before debugging. Press F5 in the application source, select the API profile, then send the first request in `requests.http` with `Space Hs`. Expect `workshop` with the template. Press `Space dq` to stop the session. In the source window, turn off `Space oe` and press F5 for a fresh launch to see the inherited label or `local`. Use the same profile. An in-place restart may retain the prior environment. If you only edited the file, leave it enabled. The debugger resolves relative paths against the configured `cwd` or the directory shown by `:pwd` before reading the enabled file. Python method, class and doctest launches follow the test file. Inline Python `env` wins over an explicit `envFile`, then the enabled project file, then shell values. In an explicit file, `NAME=` clears an existing value. The toggle controls only the project file. Standalone Go debug targets use their own directory. Direct .NET DLL launches follow the owning project unless a launch profile supplies a project explicitly. Text such as `${workspaceFolder}` inside the project file stays literal. For Go, use `Space Tt` to check pass or fail after debugging a test. The adapter can display a debug run as skipped.
+Stop the server before debugging. Press F5 in the application source, select the API profile, then send the first request in `requests.http` with `Space Hs`. Expect `workshop` with the template. Press `Space dq` to stop the session. In the source window, turn off `Space oe` and press F5 for a fresh launch to see the inherited label or `local`. Use the same profile. An in-place restart may retain the prior environment. If you only edited the file, leave it enabled. The debugger resolves relative paths against the configured `cwd` or the directory shown by `:pwd` before reading the enabled file. Python method, class and doctest launches follow the test file. Inline Python `env` wins over an explicit `envFile`, then the enabled project file, then shell values. In an explicit file, `NAME=` clears an existing value. With `:pwd` set to A and an absolute program in B, `envFile = "debug.env"` reads A/debug.env whether `cwd` is omitted or explicitly A. Neovim passes A to debugpy in both cases. The enabled project file still comes from B. A module launched with an assigned project directory resolves the relative file there. The toggle controls only the project file. Standalone Go debug targets use their own directory. Direct .NET DLL launches follow the owning project unless a launch profile supplies a project explicitly. Text such as `${workspaceFolder}` inside the project file stays literal. For Go, use `Space Tt` to check pass or fail after debugging a test. The adapter can display a debug run as skipped.
 
 ## Verify the debugger environment
 
@@ -173,7 +173,7 @@ Each API demonstrates the same setting. See `fastapi/app/main.py:22`, `flask/app
 
 ## Try saved database profiles
 
-Use this exercise with the current Neovim configuration, Linux, Python 3.9+, `psql` and `sqlite3`. Run from the copy of `examples/` you want to use. The generator prints JSON with paths for your current installation. It never reads passwords or writes your personal profiles. The four apps still use their own PostgreSQL settings.
+Use this exercise with the current Neovim configuration, Linux, Python 3.9+, `psql` and `sqlite3`. Run from the copy of `examples/` you want to use. The generator prints JSON with paths for your current installation. It never reads passwords or writes your personal profiles. The four apps still use their own PostgreSQL settings. You can keep other databases in the same `Space Bp` file. Give each a unique name and separate credentials. Open **New query** under the desired connection in `Space Bb` to change targets. See the multi-database examples in section 8 of the English and Persian guides. The generator creates only the five lab connections.
 
 ### 1. Prepare the local files
 
@@ -205,6 +205,20 @@ Replace `file` in the generator command with one of these options. Add only the 
 | `env` | For this demo only, start the editor with `SHOP_DB_PASSWORD=shop_local nvim`. For a private password use a hidden prompt in the main guide. |
 | `keepass` | Enable KeePassXC Secret Service for a dedicated group. Run `secret-tool store --label="Inventory lab" nvim-db nvim-shop` and enter the demo password at the prompt. |
 | `vault` | Authenticate the Vault CLI. Use an existing training record with a `password` field at `secret/nvim-shop` or change the path to your own training record. |
+
+**Check access before opening Neovim.** For a remote Vault, set `VAULT_ADDR` to the verified HTTPS endpoint in your terminal. Set `VAULT_CACERT` for a private CA and `VAULT_NAMESPACE` if required. Run `vault status`, confirm the server is unsealed and use your organization's [Vault login method](https://developer.hashicorp.com/vault/docs/commands/login) with `-no-print`. For KeePassXC, unlock the database and verify the dedicated group is exposed through Secret Service. Run only the check for your selected provider. Keep the redirection so the password stays off screen.
+
+```sh
+# Vault
+vault kv get -mount=secret -field=password nvim-shop >/dev/null && echo "Vault lookup OK"
+```
+
+```sh
+# KeePassXC
+secret-tool lookup nvim-db nvim-shop >/dev/null && echo "Secret Service lookup OK"
+```
+
+Launch `nvim` in the same shell after a successful check. Use `lab-fastapi-vault` or `lab-fastapi-keepass` for the first query. `Space oe` does not set the Vault server address. The full English and Persian guides in the configuration's `docs/` directory include private certificate setup, login options, MySQL and troubleshooting under section 8.
 
 If an entry is missing, check `:messages` and the scheme spelling. If a password lookup fails, check the selected key, absolute file path or manager access. Avoid printing passwords to diagnose a connection. With the API still stopped you can continue at step 2 below using your saved PostgreSQL profile.
 
